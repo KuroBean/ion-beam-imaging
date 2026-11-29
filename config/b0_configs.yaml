@@ -107,3 +107,14 @@ configurations:
     cfg: 3
     wiring: {tip: LV1, e1: LV2, e3: LV3, e2: LV4, e4: LV4}
     variant_id: v-run-2-high-collection-r06-e1
+
+  # ---- run 7 (author 2026-11-29): B0 for the cold-start comparison (cfg 3, no mesh, eta_min 0.85, 500 solves each).
+  # Ten LV sources: the tip and every plate E1..E9 on its own channel, so the optimizer alone can use every plate;
+  # the unpowered deflectors d1/d2 are removed. Needs the 10-channel supplies of config/exp_c3_nomesh_lv10.yaml
+  # (run with --overrides config/exp_c3_nomesh_lv10.yaml; that file repeats this entry as the only B0 configuration).
+  - config_id: c3_asbuilt_allplates_nomesh_lv10
+    description: "Run 7 B0: tip and E1..E9 each on its own LV channel (LV1..LV10); d1, d2 removed (unpowered); no screen mesh"
+    cfg: 3
+    wiring: {tip: LV1, e1: LV2, e2: LV3, e3: LV4, e4: LV5, e5: LV6, e6: LV7, e7: LV8, e8: LV9, e9: LV10}
+    removed: [d1, d2]
+    variant_id: v-run-2-high-collection-r06-e1

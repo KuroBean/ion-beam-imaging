@@ -50,6 +50,9 @@ class LoopConfig(_M):
     # base parts every configuration's model must have removed (variants.REMOVABLE_BASE, e.g. screen_mesh):
     # an author rule for one run, e.g. "no screen mesh" for a setup the lab can build without ordering parts
     require_removed: list[str] = []
+    # cold start (author 2026-11-29, run 7): the agent sees no baseline information. The planner prompt has no B0
+    # section and the editor's reference run must come from this agent run, so B0 vs agent is a clean comparison
+    cold_start: bool = False
 
 
 class AgentsConfig(_M):

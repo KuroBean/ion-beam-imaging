@@ -66,6 +66,9 @@ def new_state(ctx: LoopContext, run_id: str, method: Method = "agent", case_id: 
     if r.impact_threshold_eV_per_charge is None and r.impact_threshold_mps is None:
         raise ConfigError("spec.requirements.impact_threshold_* is TBD: the checker cannot score runs. Set it in "
                           "config/spec.yaml or run with --overrides config/dev_overrides.yaml (placeholder)")
+    if acfg.loop.cold_start:
+        assumptions.append("cold start: the planner saw no baseline (B0) results; editor references came from "
+                           "this run only")
     if cfg.overrides:
         assumptions.append("config overrides (placeholders, not author decisions): " + ", ".join(cfg.overrides))
     return LoopState(

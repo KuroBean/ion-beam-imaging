@@ -175,3 +175,20 @@ def test_require_removed_screen_mesh(cfg_tmp, acfg):
     assert validate(ok, state(), cfg_tmp, strict).status == "ok"
     assert validate(prop(), state(), cfg_tmp, acfg).status == "ok"          # no rule: base is fine
     assert "WITHOUT the screen mesh" in required_removals_line(strict) and required_removals_line(acfg) == ""
+
+
+def test_ten_lv_channels_run7(cfg, acfg):
+    """Run 7 (config/exp_c3_nomesh_lv10.yaml): tip + one LV channel per plate; the B0 layout and a planner
+    configuration using LV10 are valid, and every channel is an optimizer variable."""
+    from conftest import DEV_OVERRIDES, TEST_PINS
+    from ionopt.config import load_config
+    lv10 = load_config(CONFIG_DIR, overrides=TEST_PINS,
+                       override_files=[DEV_OVERRIDES, CONFIG_DIR / "exp_c3_nomesh_lv10.yaml"])
+    assert lv10.constraints.supplies.low_voltage.channels == [f"LV{i}" for i in range(1, 11)]
+    b0 = lv10.b0_configs.get("c3_asbuilt_allplates_nomesh_lv10").model_copy(update={"variant_id": "base"})
+    rng = SearchSpace.from_config(lv10, b0).variable_ranges()
+    assert all(f"LV{i}" in rng for i in range(1, 11))
+    wiring = {"tip": "LV1", "e1": "LV2", "e3": "LV10", "e2": "LV7", "e4": "LV7"}
+    p = prop(configuration={"cfg": 3, "wiring": wiring, "removed": ["d1", "d2"]})
+    assert validate(p, state(), lv10, acfg).status == "ok"
+    assert validate(p, state(), cfg, acfg).status != "ok"        # 4-channel default: LV10 does not exist

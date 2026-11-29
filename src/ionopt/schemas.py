@@ -54,7 +54,7 @@ class JobSpec(BaseModel):
     job_id: str = Field(default_factory=new_job_id)
     fidelity: Fidelity = "2d"
     cfg: int
-    wiring: dict[str, str] = {}                # tip / e<k> -> LV1..LV4 or GND; unlisted nodes are GND
+    wiring: dict[str, str] = {}                # tip / e<k> -> an LV channel (constraints.supplies.low_voltage.channels) or GND; unlisted nodes are GND
     channels: dict[str, float]                 # V, e.g. {"LV1": 100, "LV2": 85, "HV1": -10000, "HV4": 0}
     positions: dict[str, float]                # m: lens_gap, z_mcp, mesh_gap; e<k>_offset for moved plates
                                                # (front face from the E1 front face; unlisted = as built)
