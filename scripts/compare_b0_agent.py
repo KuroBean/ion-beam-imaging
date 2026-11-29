@@ -16,7 +16,9 @@ Metrics: each job's row under the current spec hash (cfg.spec_hash()); a job wit
 metrics row (the table flags how many did). A solve is "feasible at eta >= x" when it is valid and feasible under
 the spec AND its eta >= x. Hours: from the start of the first solve (its created_at minus its solve time; jobs are
 recorded when the solve finishes) to the finish of each solve, so the agent's LLM time between studies is included.
-Reads only the run log (results/runlog.sqlite).
+Reads only the run log (results/runlog.sqlite); with --agent-db the agent run (jobs, metrics, LLM calls) is read
+from that copy instead, e.g. the same run id run on another machine:
+    python scripts/compare_b0_agent.py <b0> <run> --overrides F --agent-db results/aws/runlog.sqlite --name compare_b0_agent_aws
 """
 
 from __future__ import annotations
@@ -333,6 +335,10 @@ def main() -> int:
     ap.add_argument("agent_run_id")
     ap.add_argument("--overrides", action="append", default=[], help="config override files (as the runs used)")
     ap.add_argument("--set", action="append", default=[])
+    ap.add_argument("--agent-db", default=None,
+                    help="read the agent run from this run log instead (e.g. a copy from another machine, "
+                         "results/aws/runlog.sqlite); B0 still comes from the local run log")
+    ap.add_argument("--name", default="compare_b0_agent", help="output file stem (e.g. compare_b0_agent_aws)")
     a = ap.parse_args()
 
     cfg = load_config(None, a.set, a.overrides)
@@ -341,24 +347,25 @@ def main() -> int:
     out = cfg.path("results_dir") / "runs" / a.agent_run_id / "report"
     out.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(str(cfg.path("db_path")))
-    runs = {"B0": b0_solves(con, a.b0_study_id, spec_hash), "agent": agent_solves(con, a.agent_run_id, spec_hash)}
+    acon = sqlite3.connect(f"file:{Path(a.agent_db).resolve().as_posix()}?mode=ro", uri=True) if a.agent_db else con
+    runs = {"B0": b0_solves(con, a.b0_study_id, spec_hash), "agent": agent_solves(acon, a.agent_run_id, spec_hash)}
     for k, v in runs.items():
         if not v:
             raise SystemExit(f"no solves found for {k} ({a.b0_study_id if k == 'B0' else a.agent_run_id})")
         if not any(ok(s, eta_min) for s in v):
             print(f"warning: no feasible solve for {k}")
-    llm = llm_cost(con, a.agent_run_id)
+    llm = llm_cost(acon, a.agent_run_id)
     labels = {"B0": f"B0, optimizer alone ({len(runs['B0'])} solves)",
               "agent": f"agent ({len(runs['agent'])} solves)"}
 
-    png = out / "compare_b0_agent.png"
+    png = out / f"{a.name}.png"
     figure(png, runs, eta_min, labels, a.b0_study_id, a.agent_run_id)
     md = report_md(runs, eta_min, a.b0_study_id, a.agent_run_id, spec_hash, llm, png.name)
-    (out / "compare_b0_agent.md").write_text(md, encoding="utf-8")
+    (out / f"{a.name}.md").write_text(md, encoding="utf-8")
     if hasattr(sys.stdout, "reconfigure"):          # Windows consoles default to cp1252 (no theta)
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     print(md)
-    print(f"written: {png}\nwritten: {out / 'compare_b0_agent.md'}")
+    print(f"written: {png}\nwritten: {out / (a.name + '.md')}")
     return 0
 
 
