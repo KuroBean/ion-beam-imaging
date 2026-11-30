@@ -19,7 +19,8 @@ Content the author chose for LR4:
 The report is short; the demo deck carries most of the data.
 
 Author decisions in this chat: regenerate the evidence plots in the green palette when the run data exists (keep
-COMSOL snapshots as original images); redraw the agent diagram as native green shapes; Word report = template
+COMSOL snapshots in their original colors); use the ORIGINAL Lab Report 3 agent diagram (a redrawn green version was
+rejected); no green fill on any card (all cards white); Word report = template
 headings + figures + data bullets only, the author writes the prose (`[Author: ...]` yellow-highlighted
 placeholders mark what is left).
 
@@ -29,8 +30,8 @@ Done (first draft, not yet reviewed by the author in Office):
   1 title; 2 agent diagram; 3 section; 4 run 7 setup; 5 run 7 best-so-far (0.132 vs 0.291 deg); 6 vs required
   collection; 7 run 7 best designs (B0 vs agent trajectories); 8 run 7 rounds; 9 section; 10 ghost ions; 11 checker
   fix; 12 section; 13 run 5a (original-colors plot); 14 run 5b designs; 15 run 5b best-so-far; 16 draft summary.
-- `Lab_Report_4.docx`: template skeleton with Figure 1 (diagram), Table 1 (runs 7/5a/5b), Figure 2 (two-panel
-  B0 vs agent, runs 7 and 5b), C1/C2 data bullets, E1 candidates, AI disclosure. Estimated ~1.7 pages before
+- `Lab_Report_4.docx`: template skeleton with Figure 1 (LR3 diagram), Table 1 (runs 7/5a/5b), Figure 2 (run 7 only,
+  B0 vs agent; 5a has no run log here and the author wanted 5a and 5b together or neither), C1/C2 data bullets, E1 candidates, AI disclosure. Estimated ~1.7 pages before
   the author's prose; keep additions short to stay within 2 pages.
 - `lab4_figs/`: every figure used, plus the comparison tables (`run7_compare_b0_agent.md`,
   `run5a_compare_b0_agent.md`, `run5b_compare_b0_agent.md`) and `_build_scripts/`.
@@ -91,11 +92,25 @@ commit 6079cb6). LR3 found 3D dtheta 4-6.5x the 2D value; all results here are 2
 - Per-run pages: `results/runs/<run>/report/` (index.html, rounds.png, transcript.md); best figures: `results/best/`.
 - Run 5b transcript is on branch `claude/run5b-cfg1` (`git show claude/run5b-cfg1:results/runs/run-5b-c1-nomesh-eta85/report/transcript.md`).
 
+## Revision 2 (author feedback, same day)
+- Slide 2 and docx Figure 1: original LR3 diagram (`lab4_figs/agent_design_diagram_lr3.png`, rendered at 300 dpi from
+  the LR3 slides PDF, page 2, title cropped off).
+- Plot axis labels made plain-language, e.g. "lowest worst-case angular resolution δθ so far (deg)",
+  "COMSOL simulations run so far", "minimum collection efficiency η required".
+- Trajectory plots, ghost r(θ) and ghost landing histogram redrawn by `lab4_snapshots.py` with larger (13-15 pt),
+  darker labels; the "outside the checker's evaluation range" label is larger and moved up, clear of the ghost points.
+  Exception: run 7 B0 best trajectories (`run7_b0_best_trajectories.png`, slide 7) is still the original small-label
+  image, because only its PNG was exported (`exports/run7-pc/b0_best_5c41409a/`), no traj.csv. To fix, copy
+  `results/5c41409ab0874a4f938e6fe728fc20bd/` from the lab PC and add it to `lab4_snapshots.py`.
+- All card fills removed (white cards, green outline).
+
 ## Rebuilding the files
 Scripts in `lab4_figs/_build_scripts/`, all run from the repo root:
 - `lab4_figs.py "writings and reports/lab4_figs"` (project `.venv`, needs matplotlib and `results/runlog.sqlite`,
-  so only on the machine that has the run log): green/gray plots + copies of snapshots.
-- `build_deck.py` (needs python-pptx, Pillow, lxml, matplotlib): deck + `agent_design_diagram.png`. It also copies the
+  so only on the machine that has the run log): green/gray plots + copies of other snapshots.
+- `lab4_snapshots.py "writings and reports/lab4_figs"` (project `.venv`; needs job folders `results/<job_id>/`):
+  trajectories and ghost plots with large labels. Run after `lab4_figs.py`.
+- `build_deck.py` (needs python-pptx, Pillow, lxml): the deck (the unused native-shape diagram code is still in it). It also copies the
   run 5a and run 7 B0 figures from `exports/`. Writes `lab4_figs/_layout_log.json` for `check_layout.py`.
 - `build_report.py` (needs python-docx): the Word report.
 - `check_layout.py`, `check_fit.py <pptx>`: geometry and text-fit estimates.

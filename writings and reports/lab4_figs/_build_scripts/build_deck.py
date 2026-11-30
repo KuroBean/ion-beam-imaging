@@ -302,12 +302,13 @@ notes(s, ["Timing: 20 s",
 # 2 Agent design
 s = new_slide()
 title(s, "Agent loop: plan, simulate, critique")
-diagram_pptx(s)
+image(s, "agent_design_diagram_lr3.png", 0.44, 1.2, h=3.9,
+      alt="Agent design diagram from Lab Report 3: planner, critic and editor agents around validator, optimizer, simulator, checker and run log")
 notes(s, ["Timing: 45 s",
-          "Same architecture as Lab Report 3, redrawn. Three LLM agents (planner, critic, editor; Opus 5.5 via headless Claude Code) around deterministic tools.",
+          "Same diagram as Lab Report 3. Three LLM agents (planner, critic, editor; Opus 5.5 via headless Claude Code) around deterministic tools.",
           "The planner proposes a layout (which plates are present, moved, wired to which supply) plus bounds; the validator checks it; the Bayesian optimizer tunes voltages and positions with COMSOL in the loop.",
           "The checker scores every solve: collection eta, mapping r(theta), worst-case resolution dtheta, and since run 4 a ghost-ion check.",
-          "The critic sees the plots and the planner's claims with a fresh context and can accept, dispute or reject a round (highlighted: it is the story of slides 10 and 11).",
+          "The critic sees the plots and the planner's claims with a fresh context and can accept, dispute or reject a round (the critic is the story of slides 10 and 11).",
           "Code changes since LR3: ghost check in the checker, 10 LV channels option, cold-start mode, supervisor for long unattended runs."])
 
 # 3 Section
@@ -324,7 +325,7 @@ card(s, 0.44 + cw + gap, 1.35, cw, 2.2, "B0: optimizer alone",
      ["All 9 plates in place", "Each plate on its own supply (10 LV)", "Tunes voltages and positions"])
 card(s, 0.44 + 2 * (cw + gap), 1.35, cw, 2.2, "Agent loop", ["Cold start: sees no B0 results",
                                                            "May remove, move, rewire plates", "Optimizer inside each round"],
-     fill=PALE)
+     )
 text(s, 0.44, 3.85, 9.12, 0.4, [[("Question: does choosing the structure beat tuning a fixed structure?",
                                   {"bold": True})]], size=16, kind="text")
 source(s, "Config: config/exp_c3_nomesh_lv10.yaml; B0 entry c3_asbuilt_allplates_nomesh_lv10")
@@ -415,7 +416,7 @@ image(s, "ghost_r_theta.png", 0.44, 1.3, w=5.5,
       alt="r(theta) of the rejected design: monotonic 0 to 20 degrees, then 28 to 34 degree ions land at 0.6 to 12 mm")
 card(s, 6.2, 1.3, 3.36, 1.25, "Checker: feasible", ["0.112° at η 0.713", "Monotonic over 0 to 20° only"])
 card(s, 6.2, 2.75, 3.36, 1.6, "Critic: reject", ["Ions at 28 to 34° land at 0.6 to 12 mm, inside the image",
-                                                 "About 0.16 of η is ghosts"], fill=PALE)
+                                                 "About 0.16 of η is ghosts"])
 source(s, "Source: results/runs/run-4-cfg1-nomesh/report/transcript.md, round 3 critic (62 s, $0.24); job ce7a822a")
 notes(s, ["Timing: 50 s",
           "Run 4: cfg 1 (tube chamber alone), no screen mesh, eta_min 0.6, 400 solves. Round 3 best: 0.112 deg, eta 0.713, checker said valid and feasible.",
@@ -507,7 +508,7 @@ s = new_slide()
 title(s, "What the loop added over the optimizer")
 cw = 2.88
 card(s, 0.44, 1.35, cw, 2.3, "Choose the structure", ["Removes plates the optimizer must keep",
-                                                     "2.2x to 56x finer than B0 (runs 7, 5a, 5b)"], fill=PALE)
+                                                     "2.2x to 56x finer than B0 (runs 7, 5a, 5b)"])
 card(s, 0.44 + cw + 0.24, 1.35, cw, 2.3, "Catch false passes", ["Critic found ghost ions in run 4",
                                                                "Now a checker rule (≤1% ghosts)"])
 card(s, 0.44 + 2 * (cw + 0.24), 1.35, cw, 2.3, "Cost", ["$3.91 to $4.74 per 500-solve run",
@@ -521,6 +522,4 @@ notes(s, ["Timing: 40 s",
 
 prs.save(OUT)
 print("wrote", OUT, "slides:", N[0])
-diagram_png(FIG / "agent_design_diagram.png")
-print("wrote", FIG / "agent_design_diagram.png")
 json.dump(LAYOUT_LOG, open(FIG.parent / "lab4_figs" / "_layout_log.json", "w"))

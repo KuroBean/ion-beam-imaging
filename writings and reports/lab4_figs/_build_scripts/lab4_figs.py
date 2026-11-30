@@ -67,13 +67,13 @@ def best_so_far(ax, r, eta_thr, scatter=True, annotate=True):
     if annotate:
         first = next(s for s, b in zip(ag, ca) if b is not None and b["score"] < b0_final)
         ax.plot([first["n"]], [ca[first["n"] - 1]["score"]], "o", ms=11, mfc="none", mec=DKGREEN, mew=1.6, zorder=5)
-        ax.annotate(f"agent passes B0's final best\nat solve {first['n']}",
+        ax.annotate(f"agent passes B0's final best\nat simulation {first['n']}",
                     xy=(first["n"], ca[first["n"] - 1]["score"]), xytext=(25, -70) if annotate == "low" else (18, -34), textcoords="offset points",
                     fontsize=12, color=TEXT, arrowprops=dict(arrowstyle="-", color=DKGREEN, lw=1))
     ax.set_yscale("log")
     ax.set_xlim(0, 505)
-    ax.set_xlabel("COMSOL solve #")
-    ax.set_ylabel("best worst-case δθ so far (deg)")
+    ax.set_xlabel("COMSOL simulations run so far")
+    ax.set_ylabel("lowest worst-case angular\nresolution δθ so far (deg)")
     return cb[-1], ca[-1]
 
 
@@ -115,8 +115,8 @@ ax.set_xticks(levels)
 ax.set_xlim(0.83, 1.0)
 ax.set_ylim(0.06, 30)
 yticks(ax, [0.1, 0.2, 0.5, 1, 2, 5, 10])
-ax.set_xlabel("required collection η (at least)")
-ax.set_ylabel("final best δθ (deg)")
+ax.set_xlabel("minimum collection efficiency η required")
+ax.set_ylabel("lowest worst-case angular\nresolution δθ found (deg)")
 ax.legend(loc="upper left", frameon=False, fontsize=12)
 save(fig, "run7_vs_eta.png")
 
@@ -128,35 +128,25 @@ yticks(ax, [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100])
 ax.legend(loc="center right", frameon=False, fontsize=12)
 save(fig, "run5b_best_so_far.png")
 
-# 4. Two-panel version for the 2-page report
-fig, axs = plt.subplots(1, 2, figsize=(7.2, 2.8))
-for ax, key, title, yl in ((axs[0], "run7", "Run 7 (cfg 3, η ≥ 0.85)", (0.1, 1.0)),
-                           (axs[1], "run5b", "Run 5b (cfg 1, η ≥ 0.85)", (0.15, 100))):
-    best_so_far(ax, RUNS[key], ETA, scatter=False, annotate=False)
-    ax.set_ylim(*yl)
-    yticks(ax, [0.1, 0.2, 0.3, 0.5, 1.0] if key == "run7" else [0.2, 0.5, 1, 2, 5, 10, 20, 50, 100])
-    ax.set_title(title, fontsize=11, color=TEXT, loc="left")
-    ax.xaxis.label.set_size(10)
-    ax.yaxis.label.set_size(10)
-    ax.tick_params(labelsize=9)
-axs[1].set_ylabel("")
-axs[0].legend(loc="upper right", frameon=False, fontsize=9)
-save(fig, "report_b0_vs_agent.png")
+# 4. Run 7 only, for the 2-page report
+fig, ax = plt.subplots(figsize=(6.6, 2.7))
+best_so_far(ax, RUNS["run7"], ETA, scatter=False, annotate=False)
+ax.set_ylim(0.1, 1.0)
+yticks(ax, [0.1, 0.2, 0.3, 0.5, 1.0])
+ax.xaxis.label.set_size(10)
+ax.yaxis.label.set_size(10)
+ax.tick_params(labelsize=9)
+ax.legend(loc="upper right", frameon=False, fontsize=9)
+save(fig, "report_run7_b0_vs_agent.png")
 
-# 5. Simulation snapshots (kept as original images)
+# 5. Simulation snapshots copied as-is (trajectories, ghost r(theta)/landing are redrawn by lab4_snapshots.py)
 COPY = {
-    "run7_agent_best_trajectories.png": "results/f42d7e3a0d2d46c480402aa1b230039b/plots/trajectories.png",
     "run7_agent_best_summary.png": "results/f42d7e3a0d2d46c480402aa1b230039b/plots/summary.png",
     "run7_agent_best_r_theta.png": "results/f42d7e3a0d2d46c480402aa1b230039b/plots/r_theta.png",
     "run7_rounds.png": "results/runs/run-7-c3-nomesh-lv10-cold/report/rounds.png",
     "run7_compare_original.png": "results/runs/run-7-c3-nomesh-lv10-cold/report/compare_b0_agent_aws.png",
-    "ghost_r_theta.png": "results/ce7a822afd8c47b9a3e2c46277d89582/plots/r_theta.png",
-    "ghost_landing.png": "results/ce7a822afd8c47b9a3e2c46277d89582/plots/landing.png",
-    "ghost_trajectories.png": "results/ce7a822afd8c47b9a3e2c46277d89582/plots/trajectories.png",
     "ghost_summary.png": "results/ce7a822afd8c47b9a3e2c46277d89582/plots/summary.png",
-    "run5b_b0_best_trajectories.png": "results/2b559c41d11a41909cbefca4e19fd317/plots/trajectories.png",
     "run5b_b0_best_r_theta.png": "results/2b559c41d11a41909cbefca4e19fd317/plots/r_theta.png",
-    "run5b_agent_best_trajectories.png": "results/bdffd6d340d344c9bca0bea8b81f13c7/plots/trajectories.png",
     "run5b_agent_best_r_theta.png": "results/bdffd6d340d344c9bca0bea8b81f13c7/plots/r_theta.png",
     "run5b_agent_best_summary.png": "results/bdffd6d340d344c9bca0bea8b81f13c7/plots/summary.png",
     "run5b_rounds.png": "results/runs/run-5b-c1-nomesh-eta85/report/rounds.png",

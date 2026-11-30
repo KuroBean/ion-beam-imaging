@@ -109,7 +109,7 @@ para([todo("Author: condense LR3 A1 to at most 5 sentences. Facts to keep: image
 # ---- B
 heading("B", "Agent design", "What the system is made of, and why each part is there.")
 sub("1  Agent design diagram")
-figure(f"{FIG}/agent_design_diagram.png", 6.6, "Figure 1. Agentic loop.",
+figure(f"{FIG}/agent_design_diagram_lr3.png", 6.6, "Figure 1. Agentic loop (as in Lab Report 3).",
        "Three LLM agents (Opus 5.5 via headless Claude Code) around deterministic tools. Code decides what runs next and "
        "counts the solve budget. Since LR3 the checker also rejects ghost ions (Section C2).")
 para([todo("Author: 1 to 2 sentences on why each agent is separate (LR3 argument, shortened) and what changed since LR3: "
@@ -144,8 +144,8 @@ for i, r in enumerate(rows):
 para([("Table 1. ", {"bold": True, "size": 9}),
       ("B0 = optimizer alone on a fixed layout; agent = planner/critic/editor loop that may remove, move and rewire plates. "
        "Run 5a ran on the lab PC (exports/run5a). Each row is one run.", {"size": 9})], after=3)
-figure(f"{FIG}/report_b0_vs_agent.png", 6.3, "Figure 2. Best feasible worst-case δθ so far vs COMSOL solve.",
-       "Dashed: B0's final best. Run 5a: deck slide 13 (original plot only).")
+figure(f"{FIG}/report_run7_b0_vs_agent.png", 6.3, "Figure 2. Run 7: lowest worst-case angular resolution δθ so far vs COMSOL simulations run (η ≥ 0.85).",
+       "Dashed: B0's final best. Runs 5a and 5b: deck slides 13 and 15.")
 bullet([("Structure beats tuning: ", {"bold": True}),
         "every agent best removes plates B0 must keep (run 7: tip + E1 + moved E2 only; run 5b: E1 grounded, E5–E9 removed)."])
 bullet([("Lead grows with collection: ", {"bold": True}),
