@@ -338,6 +338,8 @@ def main() -> int:
     ap.add_argument("--agent-db", default=None,
                     help="read the agent run from this run log instead (e.g. a copy from another machine, "
                          "results/aws/runlog.sqlite); B0 still comes from the local run log")
+    ap.add_argument("--b0-db", default=None,
+                    help="read the B0 study from this run log instead (e.g. an export from another machine)")
     ap.add_argument("--name", default="compare_b0_agent", help="output file stem (e.g. compare_b0_agent_aws)")
     a = ap.parse_args()
 
@@ -348,7 +350,8 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(str(cfg.path("db_path")))
     acon = sqlite3.connect(f"file:{Path(a.agent_db).resolve().as_posix()}?mode=ro", uri=True) if a.agent_db else con
-    runs = {"B0": b0_solves(con, a.b0_study_id, spec_hash), "agent": agent_solves(acon, a.agent_run_id, spec_hash)}
+    bcon = sqlite3.connect(f"file:{Path(a.b0_db).resolve().as_posix()}?mode=ro", uri=True) if a.b0_db else con
+    runs = {"B0": b0_solves(bcon, a.b0_study_id, spec_hash), "agent": agent_solves(acon, a.agent_run_id, spec_hash)}
     for k, v in runs.items():
         if not v:
             raise SystemExit(f"no solves found for {k} ({a.b0_study_id if k == 'B0' else a.agent_run_id})")
