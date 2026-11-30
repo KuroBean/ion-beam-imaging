@@ -1,0 +1,10 @@
+{
+ "state": "DONE",
+ "time": "2026-11-29 20:06:40",
+ "run_id": "run-7-c3-nomesh-lv10-cold",
+ "solves": 500,
+ "summary": [
+  "run run-7-c3-nomesh-lv10-cold: stop budget; 15 rounds, 500/500 solves; best 0.132 deg (job f42d7e3a0d2d46c480402aa1b230039b, round 14)",
+  "trace: ionopt trace run-7-c3-nomesh-lv10-cold"
+ ]
+}

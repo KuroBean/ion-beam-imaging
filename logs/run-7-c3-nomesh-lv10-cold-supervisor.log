@@ -1,0 +1,5 @@
+[2026-11-29 14:54:24] status RUNNING {'solves': 0}
+[2026-11-29 14:54:24] ionopt agent-run --run-id run-7-c3-nomesh-lv10-cold --budget 500 --rounds 60 --no-improvement-rounds 60 --improvement-tol 0.002 --require-removed screen_mesh --cold-start --overrides config/exp_c3_nomesh_lv10.yaml --goal Run 7, chamber setup 3 (chambers joined) WITHOUT the screen ...
+[2026-11-29 20:05:49] exit 0
+[2026-11-29 20:06:40] reports: exit 0
+[2026-11-29 20:06:40] status DONE {'solves': 500, 'summary': ['run run-7-c3-nomesh-lv10-cold: stop budget; 15 rounds, 500/500 solves; best 0.132 deg (job f42d7e3a0d2d46c480402aa1b230039b, round 14)', 'trace: ionopt trace run-7-c3-nomesh-lv10-cold']}
