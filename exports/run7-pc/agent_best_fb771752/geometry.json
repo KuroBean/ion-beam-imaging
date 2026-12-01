@@ -1,0 +1,156 @@
+{
+  "source": "comsol:model.mph",
+  "fidelity": "2d",
+  "cfg": 3,
+  "z_tip_m": 0.0,
+  "z_launch_m": 1e-09,
+  "z_mcp_m": 0.41090000000000004,
+  "r_mcp_active_m": 0.02,
+  "mesh_present": false,
+  "z_mesh_m": 0.39820000000000005,
+  "r_mesh_open_m": null,
+  "mesh_frame_z_m": null,
+  "mesh_frame_r_m": null,
+  "variant_id": "v-run-2-high-collection-r06-e1",
+  "electrodes": [
+    {
+      "name": "e1",
+      "selection": "sel_e1",
+      "kind": "electrode",
+      "z_m": 0.02915526106162082,
+      "thickness_m": 0.013999999999999999,
+      "r_in_m": 0.005,
+      "r_out_m": 0.0325
+    },
+    {
+      "name": "e2",
+      "selection": "sel_e2",
+      "kind": "electrode",
+      "z_m": 0.04038526106162082,
+      "thickness_m": 0.013999999999999999,
+      "r_in_m": 0.005,
+      "r_out_m": 0.0325
+    },
+    {
+      "name": "e3",
+      "selection": "sel_e3",
+      "kind": "electrode",
+      "z_m": 0.05161526106162082,
+      "thickness_m": 0.013999999999999999,
+      "r_in_m": 0.005,
+      "r_out_m": 0.0325
+    },
+    {
+      "name": "e4",
+      "selection": "sel_e4",
+      "kind": "electrode",
+      "z_m": 0.06284526106162082,
+      "thickness_m": 0.014000000000000005,
+      "r_in_m": 0.005,
+      "r_out_m": 0.0325
+    },
+    {
+      "name": "e5",
+      "selection": "sel_e5",
+      "kind": "electrode",
+      "z_m": 0.07457526106162082,
+      "thickness_m": 0.015,
+      "r_in_m": 0.005,
+      "r_out_m": 0.0325
+    },
+    {
+      "name": "e6",
+      "selection": "sel_e6",
+      "kind": "electrode",
+      "z_m": 0.08680526106162081,
+      "thickness_m": 0.015,
+      "r_in_m": 0.005,
+      "r_out_m": 0.0325
+    },
+    {
+      "name": "e7",
+      "selection": "sel_e7",
+      "kind": "electrode",
+      "z_m": 0.09903526106162083,
+      "thickness_m": 0.015,
+      "r_in_m": 0.005,
+      "r_out_m": 0.0325
+    },
+    {
+      "name": "e8",
+      "selection": "sel_e8",
+      "kind": "electrode",
+      "z_m": 0.11126526106162082,
+      "thickness_m": 0.015,
+      "r_in_m": 0.005,
+      "r_out_m": 0.0325
+    },
+    {
+      "name": "e9",
+      "selection": "sel_e9",
+      "kind": "electrode",
+      "z_m": 0.1296506518498941,
+      "thickness_m": 0.015000000000000013,
+      "r_in_m": 0.005,
+      "r_out_m": 0.0325
+    }
+  ],
+  "model_boxes": {
+    "e1": {
+      "z_min_m": 0.022155261061620836,
+      "z_max_m": 0.03615526106162085,
+      "r_min_m": 0.004999999999999999,
+      "r_max_m": 0.0325
+    },
+    "e2": {
+      "z_min_m": 0.03338526106162084,
+      "z_max_m": 0.04738526106162084,
+      "r_min_m": 0.005,
+      "r_max_m": 0.0325
+    },
+    "e3": {
+      "z_min_m": 0.04461526106162086,
+      "z_max_m": 0.058615261061620884,
+      "r_min_m": 0.005,
+      "r_max_m": 0.0325
+    },
+    "e4": {
+      "z_min_m": 0.05584526106162082,
+      "z_max_m": 0.06984526106162085,
+      "r_min_m": 0.005,
+      "r_max_m": 0.0325
+    },
+    "e5": {
+      "z_min_m": 0.06707526106162078,
+      "z_max_m": 0.08207526106162084,
+      "r_min_m": 0.005,
+      "r_max_m": 0.0325
+    },
+    "e6": {
+      "z_min_m": 0.07930526106162085,
+      "z_max_m": 0.09430526106162086,
+      "r_min_m": 0.005,
+      "r_max_m": 0.0325
+    },
+    "e7": {
+      "z_min_m": 0.09153526106162081,
+      "z_max_m": 0.10653526106162084,
+      "r_min_m": 0.005,
+      "r_max_m": 0.0325
+    },
+    "e8": {
+      "z_min_m": 0.10376526106162078,
+      "z_max_m": 0.11876526106162086,
+      "r_min_m": 0.005,
+      "r_max_m": 0.0325
+    },
+    "e9": {
+      "z_min_m": 0.12215065184989404,
+      "z_max_m": 0.13715065184989414,
+      "r_min_m": 0.005,
+      "r_max_m": 0.0325
+    }
+  },
+  "lens_gap_m": 0.022155261061620822,
+  "t_end_s": 9.999999999999999e-05
+}

@@ -1,0 +1,69 @@
+
+===== [2026-11-29 14:54:24] ionopt agent-run --run-id =====
+[run-7-c3-nomesh-lv10-cold] start: method agent, budget 500 solves, 60 rounds
+[run-7-c3-nomesh-lv10-cold] round 1 planner: optimize (none)
+[run-7-c3-nomesh-lv10-cold] round 1 optimize: study run-7-c3-nomesh-lv10-cold-r01, 30 solves
+[run-7-c3-nomesh-lv10-cold] round 1: 30 solves, 0 feasible, best -
+[run-7-c3-nomesh-lv10-cold] round 1 critic: dispute
+[run-7-c3-nomesh-lv10-cold] round 2 planner: optimize (structural)
+[run-7-c3-nomesh-lv10-cold] round 2 optimize: study run-7-c3-nomesh-lv10-cold-r02, 30 solves
+[run-7-c3-nomesh-lv10-cold] round 2: 30 solves, 16 feasible, best 0.3172778267437076
+[run-7-c3-nomesh-lv10-cold] round 2 critic: accept
+[run-7-c3-nomesh-lv10-cold] round 3 planner: optimize (parametric)
+[run-7-c3-nomesh-lv10-cold] round 3 optimize: study run-7-c3-nomesh-lv10-cold-r03, 40 solves
+[run-7-c3-nomesh-lv10-cold] round 3: 40 solves, 21 feasible, best 0.2110893899798178
+[run-7-c3-nomesh-lv10-cold] round 3 critic: dispute
+[run-7-c3-nomesh-lv10-cold] round 4 planner: optimize (parametric)
+[run-7-c3-nomesh-lv10-cold] round 4 optimize: study run-7-c3-nomesh-lv10-cold-r04, 40 solves
+[run-7-c3-nomesh-lv10-cold] round 4: 40 solves, 30 feasible, best 0.1716253400814633
+[run-7-c3-nomesh-lv10-cold] round 4 critic: accept
+[run-7-c3-nomesh-lv10-cold] round 5 planner: optimize (structural)
+[run-7-c3-nomesh-lv10-cold] round 5 optimize: study run-7-c3-nomesh-lv10-cold-r05, 30 solves
+[run-7-c3-nomesh-lv10-cold] round 5: 30 solves, 5 feasible, best 0.22821862509135385
+[run-7-c3-nomesh-lv10-cold] round 5 critic: dispute
+[run-7-c3-nomesh-lv10-cold] round 6 planner: optimize (structural)
+[run-7-c3-nomesh-lv10-cold] round 6 optimize: study run-7-c3-nomesh-lv10-cold-r06, 40 solves
+[run-7-c3-nomesh-lv10-cold] round 6: 40 solves, 26 feasible, best 0.15914731104192317
+[run-7-c3-nomesh-lv10-cold] round 6 critic: accept
+[run-7-c3-nomesh-lv10-cold] round 7 planner: optimize (parametric)
+[run-7-c3-nomesh-lv10-cold] round 7 optimize: study run-7-c3-nomesh-lv10-cold-r07, 40 solves
+[run-7-c3-nomesh-lv10-cold] round 7: 40 solves, 31 feasible, best 0.16527880196883424
+[run-7-c3-nomesh-lv10-cold] round 7 critic: dispute
+[run-7-c3-nomesh-lv10-cold] round 8 planner: optimize (parametric)
+[run-7-c3-nomesh-lv10-cold] round 8 optimize: study run-7-c3-nomesh-lv10-cold-r08, 40 solves
+[run-7-c3-nomesh-lv10-cold] round 8: 40 solves, 24 feasible, best 0.16186769681256657
+[run-7-c3-nomesh-lv10-cold] round 8 critic: dispute
+[run-7-c3-nomesh-lv10-cold] round 9 planner: optimize (structural)
+[run-7-c3-nomesh-lv10-cold] round 9 optimize: study run-7-c3-nomesh-lv10-cold-r09, 40 solves
+[run-7-c3-nomesh-lv10-cold] round 9: 40 solves, 2 feasible, best 0.3141984860099571
+[run-7-c3-nomesh-lv10-cold] round 9 critic: dispute
+[run-7-c3-nomesh-lv10-cold] round 10 planner: optimize (structural)
+[run-7-c3-nomesh-lv10-cold] round 10 optimize: study run-7-c3-nomesh-lv10-cold-r10, 30 solves
+[run-7-c3-nomesh-lv10-cold] round 10: 30 solves, 2 feasible, best 0.22052293420817945
+[run-7-c3-nomesh-lv10-cold] round 10 critic: dispute
+[run-7-c3-nomesh-lv10-cold] round 11 planner: optimize (structural)
+[run-7-c3-nomesh-lv10-cold] validator: invalid (1): bounds: e9_offset_mm = [95, 125.7] is outside the allowed range [33.69, 125.698]; bounds: HV1 = [-3400, -2750] is narrower than 10% of its usable range [-10000, -2000]; the optimizer picks values, the planner only sets regions
+[run-7-c3-nomesh-lv10-cold] round 11 planner: optimize (structural)
+[run-7-c3-nomesh-lv10-cold] round 11 optimize: study run-7-c3-nomesh-lv10-cold-r11, 30 solves
+[run-7-c3-nomesh-lv10-cold] round 11: 30 solves, 0 feasible, best -
+[run-7-c3-nomesh-lv10-cold] round 11 critic: dispute
+[run-7-c3-nomesh-lv10-cold] round 12 planner: optimize (structural)
+[run-7-c3-nomesh-lv10-cold] round 12 optimize: study run-7-c3-nomesh-lv10-cold-r12, 25 solves
+[run-7-c3-nomesh-lv10-cold] round 12: 25 solves, 13 feasible, best 0.14147153170238058
+[run-7-c3-nomesh-lv10-cold] round 12 critic: accept
+[run-7-c3-nomesh-lv10-cold] round 13 planner: optimize (parametric)
+[run-7-c3-nomesh-lv10-cold] round 13 optimize: study run-7-c3-nomesh-lv10-cold-r13, 35 solves
+[run-7-c3-nomesh-lv10-cold] round 13: 35 solves, 15 feasible, best 0.13819285010720725
+[run-7-c3-nomesh-lv10-cold] round 13 critic: dispute
+[run-7-c3-nomesh-lv10-cold] round 14 planner: optimize (parametric)
+[run-7-c3-nomesh-lv10-cold] round 14 optimize: study run-7-c3-nomesh-lv10-cold-r14, 30 solves
+[run-7-c3-nomesh-lv10-cold] round 14: 30 solves, 19 feasible, best 0.13178267537037544
+[run-7-c3-nomesh-lv10-cold] round 14 critic: accept
+[run-7-c3-nomesh-lv10-cold] round 15 planner: optimize (parametric)
+[run-7-c3-nomesh-lv10-cold] round 15 optimize: study run-7-c3-nomesh-lv10-cold-r15, 20 solves
+[run-7-c3-nomesh-lv10-cold] round 15: 20 solves, 9 feasible, best 0.13552949592268956
+[run-7-c3-nomesh-lv10-cold] round 15 critic: dispute
+[run-7-c3-nomesh-lv10-cold] stop: budget; best 0.132 (success)
+
+run run-7-c3-nomesh-lv10-cold: stop budget; 15 rounds, 500/500 solves; best 0.132 deg (job f42d7e3a0d2d46c480402aa1b230039b, round 14)
+trace: ionopt trace run-7-c3-nomesh-lv10-cold

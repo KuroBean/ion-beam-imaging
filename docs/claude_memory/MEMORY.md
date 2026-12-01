@@ -1,0 +1,14 @@
+- [Phase 2 decisions](phase2-decisions.md) — agentic loop: 2D lens switches, 2D-only editor, eval sizing later, no --bare; run 1 (fixed dV 120 V) results
+- [.mph files not tracked](mph-files-not-tracked.md) — COMSOL models excluded from repo, no LFS (may revisit)
+- [Master plan plan_v1 + status](project-plan-v1-context.md) — Phase 1 history (tasks 1-11 done); current state is in status-2026-11-30
+- [Git: own branch only](git-branch-workflow.md) — push to claude/* branch; user verifies and merges to main
+- [Lens assembly mapping](lens-assembly-mapping.md) — imp8 parts → E1..E9 + 2 split deflectors, profiles, placement; user doing 3D GUI work
+- [Model files + 2D/3D status](axisym-2d-model-status.md) — current: 2D lens8_axisym_v2, 3D lens8newMCP_ks_v6_tip; history of 2D/3D agreement
+- [Emission calibration](emission-calibration.md) — 20 deg at L1 unreachable at 1 eV; for now 20 deg HWHM applies at launch (user to revisit with lab)
+- [Long runs and RAM](feedback-long-runs-ram.md) — detached supervisor (scripts/supervise_agent_run.py): auto-restart, auto-approve edits, escalate only big decisions
+- [GUI vs scripted model edits](feedback-gui-structural.md) — user does structural 3D geometry in GUI from my checklist; I script param edits to new files, then verify
+- [cfg 1: MCP on the rods](cfg1-mcp-on-rods.md) — author rules 2026-11-22 for cfg 1 runs, mcp_rod_margin_mm, cfg1_only.yaml
+- [Run overview pages](run-overview-pages.md) — results/index.html, per-run round pages, results/best/; built by scripts/runs_index.py
+- [Agent console GUI](agent-console-gui.md) — scripts/agent_gui.py, agent_console.bat: start/monitor/stop runs; hints are soft; committed 2026-11-27
+- [Run 5b cfg 1](run-5b-cfg1.md) — launched 2026-11-23 22:24, branch claude/run5b-cfg1, B0 then agent
+- [Status 2026-11-30 + machine move](status-2026-11-30-machine-move.md) — runs 5a/5b/7 results, LR4 draft, memory mirrored in repo docs/claude_memory/, what is NOT in git

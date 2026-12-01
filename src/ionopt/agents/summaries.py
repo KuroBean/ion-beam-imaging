@@ -441,7 +441,8 @@ def planner_context(cfg: Config, acfg: AgentsConfig, state: LoopState, last_metr
     parts = [
         "# Specification\n" + spec_block(cfg),
         "# Design space\n" + design_space_block(cfg, state) + required_removals_line(acfg),
-        "# Baseline B0 (fixed hand-made configurations, same optimizer)\n" + b0_block(cfg),
+        *([] if acfg.loop.cold_start else      # cold start: the agent sees no baseline information at all
+          ["# Baseline B0 (fixed hand-made configurations, same optimizer)\n" + b0_block(cfg)]),
         "# Inventory (hypothetical parts we could order; action edit_then_optimize builds them into a 2D model "
         "variant, the author approves it)\n" + inventory_block(cfg),
         "# Rounds so far\n" + history_block(state),

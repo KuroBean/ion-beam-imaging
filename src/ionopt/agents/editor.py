@@ -173,8 +173,9 @@ def fake_build(script: Path, out: Path, log: Path, timeout_s: float) -> tuple[bo
 # --------------------------------------------------------------------------- runs
 
 
-def reference_job(ctx: LoopContext, parent: str) -> JobSpec | None:
-    """Latest valid 2D run of the parent model on this backend (equivalence reference)."""
+def reference_job(ctx: LoopContext, parent: str, run_id: str | None = None) -> JobSpec | None:
+    """Latest valid 2D run of the parent model on this backend (equivalence reference); with run_id, only a job
+    of that agent run (cold start: no settings from the baseline or earlier runs reach the smoke run)."""
     rd = ctx.cfg.path("results_dir")
     with ctx.db() as rl:
         rows = rl._rows("SELECT j.job_id FROM jobs j JOIN metrics m ON m.job_id=j.job_id WHERE j.fidelity='2d' "
@@ -184,6 +185,8 @@ def reference_job(ctx: LoopContext, parent: str) -> JobSpec | None:
         f = rd / r["job_id"] / FILES["job"]
         if f.is_file():
             job = JobSpec.model_validate_json(f.read_text(encoding="utf-8"))
+            if run_id is not None and job.tags.get("run_id") != run_id:
+                continue
             if job.variant_id == parent and (rd / r["job_id"] / FILES["ions_final"]).is_file():
                 return job
     return None
@@ -322,7 +325,7 @@ class Editor:
             shutil.copyfile(script, vdir / SCRIPT)
 
             # ---- 3. equivalence with the parent (as-built values)
-            ref = reference_job(ctx, req.parent_variant)
+            ref = reference_job(ctx, req.parent_variant, state.run_id if ctx.acfg.loop.cold_start else None)
             if ref is None:
                 feedback.append(f"no stored valid 2D run of the parent {req.parent_variant} to compare with "
                                 f"(run one optimizer round on it first)")

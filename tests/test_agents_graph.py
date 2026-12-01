@@ -213,3 +213,19 @@ def test_new_state_needs_an_impact_threshold(make_ctx):
     ctx.cfg.spec.requirements.impact_threshold_mps = None
     with pytest.raises(ConfigError, match="impact_threshold"):
         new_state(ctx, "r0")
+
+
+def test_cold_start_planner_sees_no_baseline(make_ctx):
+    """Cold start (run 7): with a finished B0 study in the run log, the planner prompt still has no B0 section."""
+    from ionopt.baseline import run_baseline
+    ctx = make_ctx({"planner": [STOP]})
+    run_baseline(ctx.cfg, ["example_einzel"], budget=2, tag="t", backend=ctx.backend, log=lambda m: None)
+    run(ctx, "warm")
+    warm = (ctx.run_dir("warm") / "calls" / "r01_planner_0" / "prompt_0.md").read_text(encoding="utf-8")
+    assert "# Baseline B0" in warm and "b0-example_einzel-2d-t" in warm
+
+    ctx = make_ctx({"planner": [STOP]}, loop={"cold_start": True})
+    s = run(ctx, "cold").state
+    cold = (ctx.run_dir("cold") / "calls" / "r01_planner_0" / "prompt_0.md").read_text(encoding="utf-8")
+    assert "B0" not in cold and "baseline" not in cold.lower() and "example_einzel" not in cold
+    assert any(a.startswith("cold start") for a in s.assumptions)

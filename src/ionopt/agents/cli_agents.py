@@ -22,7 +22,8 @@ RUN_CONFIG = "run_config.json"
 
 
 LOOP_FLAGS = {"round_max": "study_budget_max", "no_improvement_rounds": "no_improvement_rounds",
-              "improvement_tol": "improvement_tol_deg", "require_removed": "require_removed"}
+              "improvement_tol": "improvement_tol_deg", "require_removed": "require_removed",
+              "cold_start": "cold_start"}
 
 
 def _loop_overrides(a) -> dict:
@@ -289,6 +290,9 @@ def args_agent_run(p) -> None:
     p.add_argument("--require-removed", nargs="+", default=None, metavar="PART",
                    help="base parts every configuration's model must have removed, e.g. screen_mesh "
                         "(overrides loop.require_removed; kept on resume)")
+    p.add_argument("--cold-start", action="store_const", const=True, default=None,
+                   help="the agent sees no baseline (B0) information: no B0 section in the planner prompt, editor "
+                        "references from this run only (sets loop.cold_start; kept on resume)")
     p.add_argument("--goal", default=None, metavar="TEXT",
                    help="optional author direction shown to the planner every round (recorded as a run assumption)")
     p.add_argument("--fake-llm", type=Path, default=None,
