@@ -1,0 +1,36 @@
+# Run 7 (author 2026-11-29): B0 vs a COLD-START agent, 500 solves each. Chamber setup 3 without the screen mesh,
+# eta_min 0.85, and ten LV sources: the tip plus one per lens plate, so every plate E1..E9 can be used on its own
+# channel. The same file is used for both runs, so both see identical requirements and supplies:
+#   ionopt baseline-b0 --configs c3_asbuilt_allplates_nomesh_lv10 --budget 500 --tag run7 --overrides config/exp_c3_nomesh_lv10.yaml
+#   ionopt agent-run ... --cold-start --require-removed screen_mesh --overrides config/exp_c3_nomesh_lv10.yaml
+# --cold-start keeps every baseline result out of the agent's prompts (no B0 section; see agents/config.py).
+backend:
+  backend: comsol
+
+spec:
+  requirements:
+    eta_min: 0.85              # as run 5
+
+optimizer:
+  min_extraction_V: 120        # tip-E1 extraction window (author, as in runs 2-5)
+  max_extraction_V: 300
+
+constraints:
+  supplies:
+    low_voltage:
+      channels: [LV1, LV2, LV3, LV4, LV5, LV6, LV7, LV8, LV9, LV10]   # author 2026-11-29: tip + one per plate
+  chamber_setups:
+    1:                         # cfg 1 marked NOT USABLE (mirror of config/cfg1_only.yaml): cfg 3 only
+      z_mcp_mm: [null, null]
+      mesh_gap_mm: [null, null]
+      lens_gap_mm: [null, null]
+
+# This experiment's B0 only (lists are replaced whole).
+b0_configs:
+  configurations:
+    - config_id: c3_asbuilt_allplates_nomesh_lv10
+      description: "Run 7 B0: tip and E1..E9 each on its own LV channel (LV1..LV10); d1, d2 removed (unpowered); no screen mesh"
+      cfg: 3
+      wiring: {tip: LV1, e1: LV2, e2: LV3, e3: LV4, e4: LV5, e5: LV6, e6: LV7, e7: LV8, e8: LV9, e9: LV10}
+      removed: [d1, d2]
+      variant_id: v-run-2-high-collection-r06-e1

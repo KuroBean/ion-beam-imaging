@@ -107,3 +107,17 @@ def test_loop_edit_approve_and_optimize_the_variant(cfg_tmp):
     assert best["variant_id"] == vid and 0.010 <= best["positions"]["mesh_open_diameter"] <= 0.040
     # the next planner prompt lists the approved variant and its variable
     assert f"- {vid}:" in ctx.llm.calls[-1]["prompt"] and "mesh_open_diameter_mm [10, 40]" in ctx.llm.calls[-1]["prompt"]
+
+
+def test_reference_job_cold_start_only_this_run(cfg_tmp):
+    """Cold start (run 7): the editor's reference run must come from the agent run itself, never from B0."""
+    from ionopt.agents.editor import reference_job
+    base_run(cfg_tmp)                                          # a baseline-like run without a run_id tag
+    ctx = ctx_with(cfg_tmp, {})
+    assert reference_job(ctx, "base") is not None              # warm: any run of the parent
+    assert reference_job(ctx, "base", "run-x") is None         # cold: none of run-x's own yet
+    conf = ConfigurationDef(config_id="run-x-r01", cfg=1, wiring=WIRING)
+    optimize(cfg_tmp, "run-x-r01", budget=2, backend=MockBackend(cfg_tmp), study_id="run-x-r01", conf=conf,
+             tags={"run_id": "run-x", "round": "1", "purpose": "agent"})
+    ref = reference_job(ctx, "base", "run-x")
+    assert ref is not None and ref.tags["run_id"] == "run-x"

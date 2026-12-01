@@ -2,7 +2,7 @@
 JSON schemas handed to `claude -p --json-schema`, so field descriptions are part of the prompt.
 
 Units: voltages in V, positions in mm. Bound keys are the optimizer variable names
-(optimize.SearchSpace.raw_ranges): the LV channels used by the wiring (LV1..LV4), the MCP-front and
+(optimize.SearchSpace.raw_ranges): the LV channels used by the wiring (LV1, LV2, ...), the MCP-front and
 mesh HV ports (HV1, HV4), and lens_gap_mm, mesh_gap_mm, z_mcp_mm.
 """
 
@@ -41,7 +41,7 @@ class Configuration(_S):
 
     cfg: int = Field(description="chamber setup (1, 2 or 3)")
     wiring: dict[str, str] = Field(
-        description="tip and e1..e9 -> LV1..LV4 or GND; any node not listed is grounded. Electrodes on the "
+        description="tip and e1..e9 -> an LV channel of the design space or GND; any node not listed is grounded. Electrodes on the "
                     "same channel share one voltage.")
     removed: list[str] = Field(default_factory=list,
                                description="stack parts left out (plates e2..e9, deflectors d1, d2; see the design "
@@ -74,7 +74,7 @@ class EditRequest(_S):
     description: str = Field(description="what to add, replace or remove, where, and which dimensions the "
                                          "optimizer should sweep (within the inventory ranges)")
     z_mm: float | None = Field(None, description="axial position from the tip apex, mm (if applicable)")
-    supply: str | None = Field(None, description="LV1..LV4 or GND for new conductors (they may share a channel "
+    supply: str | None = Field(None, description="an LV channel of the design space or GND for new conductors (they may share a channel "
                                                  "with lens plates)")
     reason: str
     parent_variant: str = "base"

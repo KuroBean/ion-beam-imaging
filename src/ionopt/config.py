@@ -414,7 +414,7 @@ class OptimizerConfig(_Model):
 class ConfigurationDef(_Model):
     """A structural configuration: chamber setup and wiring (plan 7.2, fixed stack).
 
-    wiring maps the tip and electrodes e1..e9 to LV1..LV4 or GND; nodes not listed are GND.
+    wiring maps the tip and electrodes e1..e9 to an LV channel (supplies.low_voltage.channels) or GND; nodes not listed are GND.
     """
 
     config_id: str
