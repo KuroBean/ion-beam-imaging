@@ -3,6 +3,7 @@
 import optuna
 import pytest
 
+from ionopt import paths
 from ionopt import units
 from ionopt.backends.mock import MockBackend
 from ionopt.config import ConfigError, ConfigurationDef
@@ -104,5 +105,5 @@ def test_optimize_with_removed_and_moved_parts(cfg_tmp):
     with RunLog(cfg.path("db_path")) as rl:
         jobs = rl._rows("SELECT job_id FROM jobs WHERE study_id='lay-1'")
     import json
-    meta = json.loads((cfg.path("results_dir") / jobs[0]["job_id"] / "job.json").read_text())
+    meta = json.loads((paths.job_dir(cfg, jobs[0]["job_id"]) / "job.json").read_text())
     assert meta["removed"] == ["e2"] and "e3_offset" in meta["positions"]

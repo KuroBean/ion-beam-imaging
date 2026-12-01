@@ -2,9 +2,9 @@
 
     python scripts/runs_index.py                      # every run in the run log
     python scripts/runs_index.py --runs run-3-cfg1    # one run's page, then the cross-run index
-    python scripts/runs_index.py --study-reports      # also build missing results/report_<study>.html
+    python scripts/runs_index.py --study-reports      # also build missing study reports (report_<study>.html)
 
-Writes (all under results/, which is git-ignored; nothing is moved, job folders stay results/<job_id>):
+Writes (all under results/, which is git-ignored; job folders are found through ionopt.paths, see its docstring):
   results/index.html                       every run: goal, best result, thumbnail; links to everything else
   results/runs/<run_id>/report/index.html  one row per round: what was tried, why, result, critic, best-run figure
   results/runs/<run_id>/report/rounds.png  score and eta per round, running best
@@ -24,6 +24,8 @@ import re
 import shutil
 import sqlite3
 from pathlib import Path
+
+from ionopt import paths
 
 import matplotlib
 
@@ -163,7 +165,7 @@ def structure(results: Path, conf: dict | None) -> dict:
 
 
 def job_info(results: Path, job_id: str | None) -> dict:
-    return load_json(results / job_id / "job.json") if job_id else {}
+    return load_json(paths.job_dir(results, job_id) / "job.json") if job_id else {}
 
 
 def volts_str(job: dict) -> str:
@@ -353,14 +355,17 @@ def round_row(run: dict, r: dict, results: Path, best_job: str | None) -> str:
     # figure + links
     bj = r["best_job_id"]
     links = []
-    if bj and (results / bj / "plots" / "summary.png").is_file():
-        rel = f"../../../{bj}/plots/summary.png"
+    here = run["dir"] / "report"
+    bdir = paths.job_dir(results, bj) if bj else None
+    if bdir and (bdir / "plots" / "summary.png").is_file():
+        rel = paths.rel(bdir / "plots" / "summary.png", here)
         fig = f"<a href='{rel}'><img class='thumb' src='{rel}' loading='lazy'></a>"
-        links.append(f"<a href='../../../{bj}/plots/'>all plots</a>")
+        links.append(f"<a href='{paths.rel(bdir / 'plots', here)}/'>all plots</a>")
     else:
         fig = "<span class='small'>no figure</span>"
-    if r["study_id"] and (results / f"report_{r['study_id']}.html").is_file():
-        links.append(f"<a href='../../../report_{esc(r['study_id'])}.html'>every run of this round</a>")
+    srep = paths.study_report_path(results, r["study_id"]) if r["study_id"] else None
+    if srep and srep.is_file():
+        links.append(f"<a href='{esc(paths.rel(srep, here))}'>every run of this round</a>")
     links.append(f"<a href='../calls/'>agent calls</a>")
     fig += "<br><span class='small'>" + " · ".join(links) + f"<br><span class='mono'>{esc((bj or '')[:12])}</span></span>"
     return (f"<tr class='{'best' if is_best else ''}'><td class='num' data-v='{r['round']}'><b>{r['round']}</b>"
@@ -370,7 +375,7 @@ def round_row(run: dict, r: dict, results: Path, best_job: str | None) -> str:
             f"<td>{crit}</td><td>{fig}</td></tr>")
 
 
-def best_card(run: dict, results: Path, prefix: str) -> str:
+def best_card(run: dict, results: Path, here: Path) -> str:
     b = run["best"]
     bj = b.get("job_id")
     if not bj:
@@ -379,7 +384,8 @@ def best_card(run: dict, results: Path, prefix: str) -> str:
     conf = b.get("configuration") or next((r["proposal"].get("configuration") for r in run["rounds"]
                                            if r["best_job_id"] == bj), None)
     st = structure(results, conf)
-    img = f"{prefix}{bj}/plots/summary.png"
+    jd = paths.rel(paths.job_dir(results, bj), here)
+    img = f"{jd}/plots/summary.png"
     return (f"<div class='card'><div class='kv'><b>score (worst dθ)</b><span class='score'>{fnum(b.get('score'))}°</span>"
             f"<b>collection η</b><span>{fnum(b.get('eta'), '{:.3f}')}</span><b>round</b><span>{esc(b.get('round'))}</span>"
             f"<b>layout</b><span>cfg {esc(st['cfg'])}; {esc(st['lens'])}"
@@ -387,7 +393,7 @@ def best_card(run: dict, results: Path, prefix: str) -> str:
             + (f"; moved {esc(st['moved'])}" if st["moved"] else "") + "</span>"
             f"<b>voltages</b><span class='mono'>{esc(volts_str(job))}</span>"
             f"<b>positions</b><span class='mono'>{esc(pos_str(job))}</span>"
-            f"<b>job</b><span class='mono'><a href='{prefix}{bj}/plots/'>{esc(bj)}</a></span></div>"
+            f"<b>job</b><span class='mono'><a href='{jd}/plots/'>{esc(bj)}</a></span></div>"
             f"<p><a href='{img}'><img class='big' src='{img}' loading='lazy'></a></p></div>")
 
 
@@ -405,7 +411,7 @@ def run_page(run: dict, results: Path, eta_min: float | None) -> Path:
     th = "".join(f'<th data-k="{i}">{h}</th>' for i, h in enumerate(head))
     links = [f"<a href='transcript.md'>transcript.md</a> (everything, in order)" if (out / "transcript.md").is_file()
              else "", "<a href='../trace.md'>trace.md</a>", "<a href='../summary.json'>summary.json</a>",
-             "<a href='../../../index.html'>all runs</a>"]
+             f"<a href='{paths.rel(results / 'index.html', out)}'>all runs</a>"]
     page = (f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'>"
             f"<title>{esc(run['run_id'])}</title>{CSS}</head><body>"
             f"<h1>Agent run {esc(run['run_id'])}</h1>"
@@ -415,7 +421,7 @@ def run_page(run: dict, results: Path, eta_min: float | None) -> Path:
             f"<h2>What this run tested</h2><div class='card goal'>{esc(first)}"
             + (f"<details><summary>full goal given to the planner</summary><div class='goal'>{esc(goal)}</div></details>"
                if goal and goal != first else "") + "</div>"
-            f"<h2>Best result</h2>{best_card(run, results, '../../../')}"
+            f"<h2>Best result</h2>{best_card(run, results, out)}"
             + (f"<h2>Round by round</h2><img class='wide' src='{fig.name}'>" if fig else "<h2>Round by round</h2>")
             + "<p class='sub'>Each round the planner proposes a layout and voltage ranges, the optimizer runs a study "
               "(the listed solves), and the critic checks the study's best run against the planner's claims "
@@ -433,12 +439,13 @@ def best_gallery(runs: list[dict], results: Path) -> Path:
     out = results / "best"
     out.mkdir(exist_ok=True)
     lines = ["# Best result of each agent run", "", "Generated by `scripts/runs_index.py`; copies of the job folders' "
-             "plots (the originals stay in `results/<job_id>/plots/`).", "",
+             "plots (the originals stay in each job folder's `plots/`).", "",
              "| run | round | worst dθ (deg) | η | job | files |", "|---|---|---|---|---|---|"]
     for run in runs:
         b = run["best"]
         bj = b.get("job_id")
-        if not bj or not (results / bj).is_dir():
+        bdir = paths.find_job_dir(results, bj) if bj else None
+        if bdir is None:
             continue
         for old in out.glob(f"{run['run_id']}_*"):
             old.unlink()
@@ -446,14 +453,14 @@ def best_gallery(runs: list[dict], results: Path) -> Path:
         stem = f"{run['run_id']}_r{int(rnd):02d}_{b.get('score', 0):.3g}deg" if rnd else f"{run['run_id']}_best"
         files = []
         for p in BEST_PLOTS:
-            src = results / bj / "plots" / f"{p}.png"
+            src = bdir / "plots" / f"{p}.png"
             if src.is_file():
                 dst = out / f"{stem}_{p}.png"
                 shutil.copy2(src, dst)
                 files.append(dst.name)
         job = job_info(results, bj)
         info = {"run_id": run["run_id"], "round": rnd, "score_deg": b.get("score"), "eta": b.get("eta"), "job_id": bj,
-                "job_folder": f"results/{bj}", "configuration": b.get("configuration"),
+                "job_folder": f"results/{paths.rel(bdir, results)}", "configuration": b.get("configuration"),
                 "channels_V": job.get("channels"), "positions_m": job.get("positions"),
                 "goal": (run["goal"] or "").split("\n\n", 1)[0]}
         (out / f"{run['run_id']}_best.json").write_text(json.dumps(info, indent=1), encoding="utf-8")
@@ -477,7 +484,8 @@ def index_page(runs: list[dict], dev: list[str], results: Path) -> Path:
         st = structure(results, conf)
         first = sentences((run["goal"] or "").split("\n\n", 1)[0], 3)
         page = f"runs/{run['run_id']}/report/index.html"
-        img = f"{bj}/plots/summary.png" if bj else ""
+        jd = paths.rel(paths.job_dir(results, bj), results) if bj else ""
+        img = f"{jd}/plots/summary.png" if bj else ""
         thumb = (f"<a href='{page}'><img class='thumb' src='{img}' loading='lazy'></a>"
                  if bj and (results / img).is_file() else "")
         rows.append(
@@ -495,13 +503,15 @@ def index_page(runs: list[dict], dev: list[str], results: Path) -> Path:
             f"<td>{thumb}<br><span class='small'><a href='{page}'>round by round</a>"
             + (f" · <a href='runs/{run['run_id']}/report/transcript.md'>transcript</a>"
                if (run["dir"] / "report" / "transcript.md").is_file() else "")
-            + (f" · <a href='{bj}/plots/'>best job plots</a>" if bj else "") + "</span></td></tr>")
+            + (f" · <a href='{jd}/plots/'>best job plots</a>" if bj else "") + "</span></td></tr>")
     head = ["run", "what it tested (goal, first sentences)", "best", "best layout (part:channel) and voltages",
             "best run's figure"]
     th = "".join(f'<th data-k="{i}">{h}</th>' for i, h in enumerate(head))
     agent_ids = {r["run_id"] for r in runs} | set(dev)
-    studies = sorted(p for p in results.glob("report_*.html")
-                     if not any(p.stem.startswith(f"report_{a}") for a in agent_ids))
+    found = [*results.glob("report_*.html"), *results.glob("studies/report_*.html"),
+             *results.glob("studies/*/report_*.html"), *results.glob("misc/report_*.html")]
+    studies = sorted((p for p in found if not any(p.stem.startswith(f"report_{a}") for a in agent_ids)),
+                     key=lambda p: p.name)
     groups: dict[str, list[Path]] = {}
     for p in studies:
         s = p.stem[len("report_"):]
@@ -509,7 +519,7 @@ def index_page(runs: list[dict], dev: list[str], results: Path) -> Path:
             "Development checks" if s.startswith(("devtest", "plot_dev", "latest")) else "Standalone studies"
         groups.setdefault(key, []).append(p)
     other = "".join(f"<h3>{esc(k)}</h3><ul class='tight'>" + "".join(
-        f"<li><a href='{p.name}'>{esc(p.stem[len('report_'):])}</a></li>" for p in v) + "</ul>"
+        f"<li><a href='{esc(paths.rel(p, results))}'>{esc(p.stem[len('report_'):])}</a></li>" for p in v) + "</ul>"
                     for k, v in sorted(groups.items()))
     devl = "".join(f"<li><a href='runs/{esc(d)}/'>{esc(d)}</a></li>" for d in dev)
     legend = """
@@ -520,10 +530,12 @@ def index_page(runs: list[dict], dev: list[str], results: Path) -> Path:
 <li><b>results/runs/&lt;run&gt;/calls/rNN_planner_0/output.json</b>, <b>rNN_critic_0/output.json</b>: the agents' answers
  (prompt_0.md, response_0.json, schema.json, system.md are the raw inputs/outputs; checkpoints.sqlite and trace.json are
  machine state).</li>
-<li><b>results/&lt;32-hex job id&gt;/</b>: one COMSOL solve each. <b>plots/summary.png</b> is the one-page overview;
+<li><b>results/runs/&lt;run&gt;/jobs/&lt;32-hex job id&gt;/</b> (agent runs), <b>results/studies/&lt;study&gt;/jobs/</b>
+ (B0 and standalone studies), <b>results/misc/jobs/</b> (everything else): one COMSOL solve each. <b>plots/summary.png</b> is the one-page overview;
  trajectories, r_theta, dtheta, fates, field_map, axis_potential, landing are the details; metrics.json the numbers,
  job.json the voltages and positions.</li>
-<li><b>results/report_&lt;study&gt;.html</b>: every run of one optimizer study (one round), sortable.</li>
+<li><b>report_&lt;study&gt;.html</b> (in results/runs/&lt;run&gt;/report/studies/ for an agent round, else in
+ results/studies/&lt;study&gt;/): every run of one optimizer study, sortable.</li>
 <li><b>results/best/</b>: copies of each run's best figures with readable names.</li>
 <li><b>logs/&lt;run&gt;-goal.txt</b>: the goal written for the run.</li></ul></details>"""
     page = (f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'>"
@@ -563,7 +575,7 @@ def build(run_ids: list[str] | None = None, study_reports: bool = False) -> list
             from ionopt.baseline import study_report
             for r in run["rounds"]:
                 sid = r["study_id"]
-                if sid and sid != "None" and not (results / f"report_{sid}.html").is_file():
+                if sid and sid != "None" and not paths.study_report_path(results, sid).is_file():
                     p = study_report(rcfg, sid)
                     if p:
                         print(f"  written: {p}")
@@ -579,7 +591,7 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--runs", nargs="*", default=None, help="only rebuild these runs' pages (index always rebuilt)")
     ap.add_argument("--study-reports", action="store_true",
-                    help="also build results/report_<study>.html for rounds that have none")
+                    help="also build report_<study>.html for rounds that have none")
     a = ap.parse_args()
     build(a.runs, a.study_reports)
     return 0

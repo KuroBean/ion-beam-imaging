@@ -10,7 +10,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from .. import units
+from .. import paths, units
 from ..config import Config
 from ..optimize import SearchSpace
 from ..runlog import RunLog
@@ -42,7 +42,7 @@ def _fmt(v: Any, nd: int = 3) -> str:
 def load_metrics(cfg: Config, job_id: str | None) -> dict | None:
     if not job_id:
         return None
-    f = cfg.path("results_dir") / job_id / "metrics.json"
+    f = paths.job_dir(cfg, job_id) / "metrics.json"
     return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else None
 
 

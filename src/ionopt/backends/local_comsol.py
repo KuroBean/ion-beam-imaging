@@ -2,11 +2,12 @@
 
 For optimization studies on one machine. One COMSOL client and the loaded model stay open across
 jobs (ComsolRunner reloads after backend.worker.restart_after_jobs). Results go to
-results/<job_id>/ exactly as with the queue worker. Call close() (or use it as a context manager)
+the job's folder (ionopt.paths) exactly as with the queue worker. Call close() (or use it as a context manager)
 to shut COMSOL down.
 """
 from __future__ import annotations
 
+from .. import paths
 from ..config import Config
 from ..results import execute, prepare_job_dir, read_bundle
 from ..schemas import FILES, JobSpec, ResultBundle
@@ -29,18 +30,18 @@ class LocalComsolBackend:
         return self._runner
 
     def submit(self, job: JobSpec) -> str:
-        d = prepare_job_dir(job, self.cfg, self.results_dir / job.job_id)
+        d = prepare_job_dir(job, self.cfg, paths.new_job_dir(self.results_dir, job.job_id, job.tags))
         execute(job, self.cfg, d, self.runner, self.name)
         return job.job_id
 
     def status(self, job_id: str) -> str:
-        d = self.results_dir / job_id
+        d = paths.job_dir(self.results_dir, job_id)
         if not (d / FILES["meta"]).is_file():
             return "pending" if d.is_dir() else "failed"
         return "done" if read_bundle(d).status == "success" else "failed"
 
     def fetch(self, job_id: str) -> ResultBundle:
-        return read_bundle(self.results_dir / job_id)
+        return read_bundle(paths.job_dir(self.results_dir, job_id))
 
     def run(self, job: JobSpec, timeout_s: float | None = None) -> ResultBundle:
         return self.fetch(self.submit(job))

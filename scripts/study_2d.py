@@ -33,6 +33,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from ionopt import paths  # noqa: E402
 from ionopt.checker import check  # noqa: E402
 from ionopt.config import ConfigurationDef, load_config  # noqa: E402
 from ionopt.jobs import build_job  # noqa: E402
@@ -131,7 +132,7 @@ def main():
             print(f"r_tip = {r_tip} um: remeshed in {time.time() - t:.0f} s, {comp.mesh('mesh1').getNumElem()} elements",
                   flush=True)
             state["tip"] = r_tip
-        out = prepare_job_dir(job, cfg, cfg.path("results_dir") / job.job_id)
+        out = prepare_job_dir(job, cfg, paths.new_job_dir(cfg, job.job_id, job.tags))
         t = time.time()
         meta = execute(job, cfg, out, runner, backend="study_2d")
         m = check(out, cfg) if meta.status == "success" else None

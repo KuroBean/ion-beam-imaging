@@ -29,6 +29,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 
 from ionopt.agents.cli_agents import trace  # noqa: E402
+from ionopt import paths  # noqa: E402
 from ionopt.config import load_config  # noqa: E402
 
 # dataviz reference palette (light): categorical slots in fixed order, ink, gridline, surface
@@ -295,7 +296,7 @@ def main() -> int:
                 j["round"] = rnd
                 jobs.append(j)
     for j in jobs:                                        # the run log's config_json has no variant id: use job.json
-        jf = cfg.path("results_dir") / j["job_id"] / "job.json"
+        jf = paths.job_dir(cfg, j["job_id"]) / "job.json"
         if jf.is_file():
             jd = load_json(jf)
             j["config"] = {**j["config"], "variant_id": jd.get("variant_id"), "positions": jd.get("positions", {})}
@@ -322,7 +323,7 @@ def main() -> int:
         md += [f"![{f.stem}]({f.name})", ""]
     if b0:
         md += [f"Reference: best B0 baseline under the current spec, {b0[0]:.3f}° ({b0[1]}, job `{b0[2]}`), "
-               f"[summary plot](../../../{b0[2]}/plots/summary.png).", ""]
+               f"[summary plot]({paths.rel(paths.job_dir(cfg, b0[2]), out)}/plots/summary.png).", ""]
 
     planner_seen = False
     cur_round = None
@@ -345,9 +346,10 @@ def main() -> int:
                    f"job `{best}`: score {r.get('score') or float('nan'):.3f}°, eta {r.get('eta') or float('nan'):.3f}, "
                    f"{'feasible' if r.get('feasible') else 'not feasible'}"
                    + ("" if r.get("counted") else "; **excluded** (critic rejected it)") + ".", ""]
-            if best and (cfg.path("results_dir") / best / "plots" / "summary.png").is_file():
-                md += [f"![round {rnd} best](../../../{best}/plots/summary.png)", "",
-                       f"Plots the critic could open: `results/{best}/plots/` (trajectories, field map, r(θ), dθ(θ), "
+            bdir = paths.job_dir(cfg, best) if best else None
+            if bdir and (bdir / "plots" / "summary.png").is_file():
+                md += [f"![round {rnd} best]({paths.rel(bdir, out)}/plots/summary.png)", "",
+                       f"Plots the critic could open: `results/{paths.rel(bdir, cfg.path('results_dir'))}/plots/` (trajectories, field map, r(θ), dθ(θ), "
                        "fates, axis potential, landing, summary).", ""]
             md += critic_md(cdir)
     if summary:

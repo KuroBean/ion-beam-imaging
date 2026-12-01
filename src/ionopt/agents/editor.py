@@ -40,6 +40,7 @@ from ..utils import now_iso
 from ..variants import (BASE, VariantManifest, VariantParam, VariantPart, load_variant, save_variant,
                         variant_dir)
 from .llm import LLMError
+from .. import paths
 from .roles import LoopContext, call_dir, record_call, template
 from .schemas import EditRequest, EditResult, NewParameter
 from .state import LoopState
@@ -182,12 +183,12 @@ def reference_job(ctx: LoopContext, parent: str, run_id: str | None = None) -> J
                         "AND j.backend=? AND m.valid=1 ORDER BY j.created_at DESC LIMIT 200",
                         (getattr(ctx.backend, "name", ""),))
     for r in rows:
-        f = rd / r["job_id"] / FILES["job"]
+        f = paths.job_dir(rd, r["job_id"]) / FILES["job"]
         if f.is_file():
             job = JobSpec.model_validate_json(f.read_text(encoding="utf-8"))
             if run_id is not None and job.tags.get("run_id") != run_id:
                 continue
-            if job.variant_id == parent and (rd / r["job_id"] / FILES["ions_final"]).is_file():
+            if job.variant_id == parent and (paths.job_dir(rd, r["job_id"]) / FILES["ions_final"]).is_file():
                 return job
     return None
 
@@ -343,7 +344,7 @@ class Editor:
                     feedback.append(f"the variant at its as-built values did not run: {res.error}")
                     checks["equivalence"] = False
                     continue
-                cmp = compare_runs(cfg.path("results_dir") / ref.job_id, Path(res.result_dir))
+                cmp = compare_runs(paths.job_dir(cfg, ref.job_id), Path(res.result_dir))
                 eq_note = json.dumps(cmp)
                 checks["equivalence"] = cmp["ok"]
                 if not cmp["ok"]:

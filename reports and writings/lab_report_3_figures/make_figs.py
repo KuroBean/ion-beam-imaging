@@ -6,6 +6,9 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from PIL import Image
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
+from ionopt.paths import job_dir  # noqa: E402  (either results layout)
+
 ROOT = Path(sys.argv[1])
 OUT = Path(sys.argv[2]); OUT.mkdir(parents=True, exist_ok=True)
 SPEC = "3096a6d355e234ef625fea76da5fce2d0a4764848fbfe4dce7815d36fcffc5a6"  # current spec
@@ -21,13 +24,13 @@ plt.rcParams.update({
 })
 
 # ---- Fig: best B0 design, cropped from the run's stored summary.png ----
-im = Image.open(ROOT / "results" / BEST / "plots" / "summary.png")
+im = Image.open(job_dir(ROOT / "results", BEST) / "plots" / "summary.png")
 from PIL import ImageDraw
 cr = im.crop((0, 85, 1540, 755)); ImageDraw.Draw(cr).rectangle((1105, 345, 1540, 670), fill=im.getpixel((5, 5)))
 cr.save(OUT / "fig_best_b0_beam.png")
 
 # ---- Fig: image mapping r(theta) and resolution dtheta(theta) of the best design ----
-m = json.load(open(ROOT / "results" / BEST / "metrics.json"))
+m = json.load(open(job_dir(ROOT / "results", BEST) / "metrics.json"))
 mp = m["mapping"]
 th = [t for t, r in zip(mp["theta_deg"], mp["r_mm"]) if r is not None]
 r = [x for x in mp["r_mm"] if x is not None]

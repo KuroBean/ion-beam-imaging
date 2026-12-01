@@ -29,6 +29,7 @@ from ..config import Config
 from ..variants import load_variant
 from ..electrodes import (expand, expected_potentials, geometry_electrodes, hv_potentials, job_launch,
                           model_tip_potential, node_potentials, used_lv_channels, validate_job)
+from .. import paths
 from ..results import JobTimeout, execute, prepare_job_dir, read_bundle
 from ..schemas import FILES, FINAL_COLUMNS, JobSpec, ResultBundle
 from ..utils import write_json
@@ -236,18 +237,18 @@ class MockBackend:
         self.results_dir = cfg.path("results_dir")
 
     def submit(self, job: JobSpec) -> str:
-        d = prepare_job_dir(job, self.cfg, self.results_dir / job.job_id)
+        d = prepare_job_dir(job, self.cfg, paths.new_job_dir(self.results_dir, job.job_id, job.tags))
         execute(job, self.cfg, d, run_mock, self.name)
         return job.job_id
 
     def status(self, job_id: str) -> str:
-        d = self.results_dir / job_id
+        d = paths.job_dir(self.results_dir, job_id)
         if not (d / FILES["meta"]).is_file():
             return "pending" if d.is_dir() else "failed"
         return "done" if read_bundle(d).status == "success" else "failed"
 
     def fetch(self, job_id: str) -> ResultBundle:
-        return read_bundle(self.results_dir / job_id)
+        return read_bundle(paths.job_dir(self.results_dir, job_id))
 
     def run(self, job: JobSpec, timeout_s: float | None = None) -> ResultBundle:
         return self.fetch(self.submit(job))
