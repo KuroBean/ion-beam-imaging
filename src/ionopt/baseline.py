@@ -61,7 +61,8 @@ def _overview_html(rows: list[dict]) -> str:
         return "–" if v is None else format(v, fmt)
 
     def link_open(r):  # kept out of the f-string: nested quotes/backslashes need Python 3.12+
-        return f'<a href="{html.escape(Path(r["report"]).name)}">' if r.get("report") else ""
+        rep = Path(r["report"]) if r.get("report") else None   # the page sits in studies/, the study's in studies/<id>/
+        return f'<a href="{html.escape(rep.parent.name + "/" + rep.name)}">' if rep else ""
 
     body = "".join(
         f"<tr><td>{link_open(r)}"
