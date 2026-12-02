@@ -11,6 +11,7 @@ Base: _user_base_2026-12-01.pptx (the author's hand-edited deck). Output: Final_
 - Footer page numbers are renumbered; hidden flags are kept (the test 1 results slide is shown again).
 """
 import copy
+import re
 import io
 from pathlib import Path
 
@@ -123,6 +124,42 @@ for n in sorted(DELETE, reverse=True):
     sid = ids[n - 1]
     U.part.drop_rel(sid.rId)
     lst.remove(sid)
+
+# 2026-12-02: say "electrode(s)", never "plate(s)", on every slide and in the notes (word-level, per text run)
+WORDS = [(r"\belectrode plates\b", "electrodes"), (r"\b([Aa]) plate\b", r"\1n electrode"),
+         (r"(?<!microchannel )\bplates\b", "electrodes"), (r"\bPlates\b", "Electrodes"),
+         (r"(?<!microchannel )\bplate\b", "electrode"), (r"\bPlate\b", "Electrode")]
+
+
+def fix_words(tf):
+    for p in tf.paragraphs:
+        for r in p.runs:
+            t = r.text
+            for a, b in WORDS:
+                t = re.sub(a, b, t)
+            if t != r.text:
+                r.text = t
+
+
+def text_frames(shapes):
+    for sh in shapes:
+        if sh.shape_type == 6:
+            yield from text_frames(sh.shapes)
+        elif sh.has_text_frame:
+            yield sh.text_frame
+
+
+for s in U.slides:
+    for tf in text_frames(s.shapes):
+        fix_words(tf)
+    fix_words(s.notes_slide.notes_text_frame)
+
+# optimizer slide: the trajectory snapshot retitled "boxes = electrodes" (same size, so the author's MCP label
+# and line drawn over it stay aligned)
+opt = U.slides[11 - 1]
+pic = next(sh for sh in opt.shapes if sh.shape_type == 13)
+opt.part.related_part(pic._element.blipFill.blip.rEmbed)._blob = \
+    (HERE / "figs" / "run5b_agent_best_trajectories_electrodes.png").read_bytes()
 
 # renumber the footers
 for i, s in enumerate(U.slides, 1):

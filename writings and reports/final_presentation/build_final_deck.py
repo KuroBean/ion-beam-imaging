@@ -639,7 +639,7 @@ if not SAMPLE:
     cw = 2.88
     card(s, 0.44, 3.85, cw, 1.2, "Setup", ["Short tube, MCP 14 cm away", "500 simulations, η ≥ 0.85"])
     card(s, 0.44 + cw + 0.24, 3.85, cw, 1.2, "Baseline only",
-         ["Optimizer tunes the stack", "9 plates, 4 supplies + MCP"], outline=BLUE)
+         ["Optimizer tunes the stack", "9 electrodes on 4 supplies"], outline=BLUE)
     card(s, 0.44 + 2 * (cw + 0.24), 3.85, cw, 1.2, "Agentic loop", ["May remove, move, rewire",
                                                                     "Saw the baseline results"], fill=PALE)
     source(s, "The as-built stack: E2 and E4 share LV4 (Einzel lens). Not to scale.")

@@ -4,7 +4,7 @@ Run from the repo root with the project venv (needs the job folders under result
     .venv/Scripts/python "writings and reports/final_presentation/deck_traj_figs.py"
 
 Writes figs/deck_traj_run5a.png, deck_traj_run5b.png (B0 over agent) and deck_traj_run7.png (B0, agent A, agent B).
-Plates are filled by their solved potential: dark green = powered, gray = grounded (as in the deck's stack diagrams).
+Electrodes are filled by their solved potential: dark green = powered, gray = grounded (as in the deck's stack diagrams).
 The grounded deflectors d1 and d2 in the run 5a B0 model are not drawn (the deck leaves deflectors out).
 """
 import csv
@@ -94,53 +94,80 @@ def figure(name, rows, size, zmax):
 
 
 def checker_fig(job="f42d7e3a0d2d46c480402aa1b230039b", name="deck_checker.png"):
-    """Two simple checker views of one simulation: where the ions end up, and the landing map r(theta)."""
+    """The checker's landing map r(theta) for one simulation, with how dtheta comes out of it."""
     d = REPO / "results" / JOBS[job] / "jobs" / job
     m = json.loads((d / "metrics.json").read_text())
-    fates, mp = m["fates"], m["mapping"]
-    fig, (a1, a2) = plt.subplots(2, 1, figsize=(4.56, 2.75), gridspec_kw={"height_ratios": [1, 1.5]})
-    labels = ["on the MCP (η)", "hit a plate", "missed the MCP"]
-    vals = [fates["mcp_active"], fates["electrode"] + fates["wall"], fates["mcp_outside"]]
-    cols = [DKGREEN, GRAY, GRAY]
-    a1.barh(labels[::-1], [v * 100 for v in vals[::-1]], color=cols[::-1], height=0.62)
-    for k, v in enumerate(vals[::-1]):
-        a1.text(v * 100 + 1.5, k, f"{v:.0%}", va="center", fontsize=12, color=INK)
-    a1.set_xlim(0, 112)
-    a1.set_xticks([])
-    a1.tick_params(axis="y", labelsize=12, colors=INK, length=0)
-    for sp in ("top", "right", "bottom"):
-        a1.spines[sp].set_visible(False)
-    a1.set_title("Where the ions end up", loc="left", fontsize=12, fontweight="bold", color=INK, pad=2)
-    th = np.array(mp["theta_deg"][:mp["n_eval"]])
-    r = np.array(mp["r_mm"][:mp["n_eval"]])
-    a2.plot(th, r, color=DKGREEN, marker="o", ms=3, lw=1.6)
-    a2.set_xlim(0, 35)
-    a2.set_ylim(0, 21)
-    a2.set_xlabel("emission angle θ (deg)", fontsize=12)
-    a2.set_ylabel("r (mm)", fontsize=12)
-    a2.tick_params(labelsize=11)
-    a2.grid(True, color=GRID, lw=0.6)
+    mp = m["mapping"]
+    n = mp["n_eval"]
+    th = np.array(mp["theta_deg"][:n])
+    r = np.array(mp["r_mm"][:n])
+    fig, ax = plt.subplots(figsize=(4.56, 2.75))
+    ax.plot(th, r, color=DKGREEN, marker="o", ms=4, lw=1.8)
+    ax.axhline(R_ACTIVE, color=MUTED, lw=0.9, ls="--")
+    ax.text(0.5, R_ACTIVE + 0.4, "MCP edge", fontsize=12, color=MUTED, va="bottom")
+    k = 9                                              # slope triangle at one angle
+    ax.plot([th[k], th[k + 2], th[k + 2]], [r[k], r[k], r[k + 2]], color=BLUE, lw=1.6)
+    ax.text(th[k + 2] + 0.6, (r[k] + r[k + 2]) / 2, "slope dr/dθ", fontsize=12, color=BLUE, va="center")
+    ax.text(34.5, 1.0, f"δθ = spot size ÷ slope\nworst case: {m['score']:.2f}°", ha="right", va="bottom",
+            fontsize=12, color=INK, fontweight="bold")
+    ax.set_xlim(0, 35)
+    ax.set_ylim(0, 23)
+    ax.set_xlabel("emission angle θ (deg)", fontsize=12)
+    ax.set_ylabel("landing radius r (mm)", fontsize=12)
+    ax.tick_params(labelsize=11)
+    ax.grid(True, color=GRID, lw=0.6)
     for sp in ("top", "right"):
-        a2.spines[sp].set_visible(False)
-    a2.set_title("Landing map r(θ): one radius per angle", loc="left", fontsize=12, fontweight="bold", color=INK,
-                 pad=2)
-    a2.text(34, 3, f"δθ = {m['score']:.2f}°\nfrom spot size ÷ slope", ha="right", va="bottom", fontsize=12,
-            color=INK)
-    fig.subplots_adjust(left=0.31, right=0.97, bottom=0.17, top=0.92, hspace=0.75)
+        ax.spines[sp].set_visible(False)
+    fig.subplots_adjust(left=0.15, right=0.97, bottom=0.19, top=0.97)
     fig.savefig(FIG / name, dpi=220, facecolor="white")
     plt.close(fig)
     print("wrote", FIG / name)
 
 
+def lab4_traj(job="bdffd6d340d344c9bca0bea8b81f13c7", name="run5b_agent_best_trajectories_electrodes.png"):
+    """The optimizer slide's trajectory snapshot (LR4 style, same size and layout as
+    lab4_figs/run5b_agent_best_trajectories.png), retitled to say electrodes instead of plates."""
+    sys.path.insert(0, str(REPO / "src"))
+    from ionopt import plots as P, units
+    from ionopt.config import load_config
+    from ionopt.results import load_job
+    cfg = load_config(None, [], [])
+    dark = "#202729"
+    with plt.rc_context({"font.family": ["Arial", "DejaVu Sans"], "axes.labelsize": 14, "axes.labelcolor": dark, "axes.titlesize": 15, "axes.titlecolor": dark,
+                         "xtick.labelsize": 13, "ytick.labelsize": 13, "xtick.color": dark, "ytick.color": dark,
+                         "axes.edgecolor": "#666666", "legend.fontsize": 12}):
+        dd = REPO / "results" / JOBS[job] / "jobs" / job
+        jb, geom = load_job(dd), json.loads((dd / "geometry.json").read_text())
+        ions = pd.read_csv(dd / "ions_launch.csv")
+        tr = pd.read_csv(dd / "traj.csv").merge(ions[["ion_id", "theta_deg"]], on="ion_id")
+        fig, ax = plt.subplots(figsize=(7.0, 4.2))
+        norm = Normalize(0, cfg.spec.launch.theta_max_deg)
+        for _, g in tr.groupby("ion_id"):
+            rr = np.hypot(g["x_m"], g["y_m"]) / units.MM
+            ax.plot(g["z_m"] / units.MM, rr, color=P.SEQ(norm(g["theta_deg"].iloc[0])), lw=0.7, alpha=0.85)
+        P._electrode_rects(ax, geom)
+        ax.set_xlim(*P.z_limits_mm(cfg, jb.cfg, geom))
+        ax.set_ylim(0, 1.5 * P._r_active_mm(cfg))
+        ax.set(xlabel="distance from emitter tip z (mm)", ylabel="radial distance r (mm)")
+        ax.set_title("Ion trajectories (side view; boxes = electrodes)", loc="left", fontweight="bold")
+        cb = fig.colorbar(plt.cm.ScalarMappable(norm=norm, cmap=P.SEQ), ax=ax, pad=0.01)
+        cb.set_label("emission angle θ (deg)", color=dark, size=14)
+        cb.ax.tick_params(labelsize=12, colors=dark)
+        fig.tight_layout()
+        fig.savefig(FIG / name, dpi=200)
+        plt.close(fig)
+    print("wrote", FIG / name)
+
+
 def mock_fig(job="e708fe7e29a94336ac3def8c0cd2f7a5", name="deck_mock_traj.png"):
-    """The LR3 demo round-2 'best' (mock backend): straight rays through charged plates."""
+    """The LR3 demo round-2 'best' (mock backend): straight rays through charged electrodes."""
     fig, ax = plt.subplots(figsize=(4.56, 1.75))
     panel(ax, job, "", INK)
     ax.set_xlim(-3, 425)
     ax.set_xlabel("distance from tip z (mm)", fontsize=11)
     ax.set_ylabel("r (mm)", fontsize=11)
     ax.tick_params(labelsize=10)
-    ax.annotate("straight lines, as if the\nplates had no voltage", xy=(300, 5.2), xytext=(185, 17), fontsize=11,
+    ax.annotate("straight lines, as if the\nelectrodes had no voltage", xy=(300, 5.2), xytext=(165, 17), fontsize=11,
                 color=INK, arrowprops={"arrowstyle": "->", "color": INK, "lw": 1})
     fig.subplots_adjust(left=0.13, right=0.98, bottom=0.27, top=0.97)
     fig.savefig(FIG / name, dpi=220, facecolor="white")
@@ -161,3 +188,4 @@ if __name__ == "__main__":
             ("fb77175212aa40a8adc8bd78e258b586", "Agentic loop, run B (repeat): 0.276°", ORANGE)], (9.1, 3.75), 425)
     checker_fig()
     mock_fig()
+    lab4_traj()
