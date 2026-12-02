@@ -318,9 +318,9 @@ for k in range(2, 10):
 THICK = {f"e{k}": 9 if k <= 4 else 10 for k in range(1, 10)}
 
 
-def stack(s, x0, y0, w, h, plates, tip="LV1", defl=None, labels=True, names=True, beam=False, mcp_label="MCP"):
+def stack(s, x0, y0, w, h, plates, tip="LV1", labels=True, names=True, beam=False, mcp_label="MCP"):
     """Schematic side view (not to scale). plates: {e1: 'LV2' | 'GND' | 'X' (removed), ...};
-    a value may be (state, dz_mm) to show a moved plate. defl: None (absent), 'GND' or 'X'."""
+    a value may be (state, dz_mm) to show a moved plate. Deflectors are left out (not needed for the talk)."""
     z0, z1 = -22.0, 205.0
     sx = w / (z1 - z0)
     rmax = 34.0
@@ -370,16 +370,6 @@ def stack(s, x0, y0, w, h, plates, tip="LV1", defl=None, labels=True, names=True
         if names:
             text(s, cx - 0.3, y0 + h + 0.03, 0.6, 0.24, [f"E{k}"], size=12, color=GRAY if removed else TEXT,
                  align=PP_ALIGN.CENTER, kind="label")
-    if defl:
-        for i, z in enumerate((130.0, 145.0)):
-            removed = defl == "X"
-            for top in (True, False):
-                yy = ya - 13 * sy if top else ya + 5 * sy
-                shape(s, MSO_SHAPE.RECTANGLE, X(z), yy, 12 * sx, 8 * sy, fill=None if removed else GRAY,
-                      line=GRAY if removed else None, width=0.75, dash=removed)
-        if names:
-            text(s, X(128), y0 + h + 0.03, 0.75, 0.24, ["d1, d2"], size=12, color=GRAY, align=PP_ALIGN.CENTER,
-                 kind="label")
     # MCP detector
     shape(s, MSO_SHAPE.RECTANGLE, X(190), ya - 22 * sy, 4 * sx, 44 * sy, fill=BLACK)
     if labels:
@@ -427,11 +417,10 @@ if not SAMPLE:
     bullets(s, xs, 2.95, w3, 1.6, ["Skip the vacuum stages", "Scale to dense nanopore arrays",
                                    [("Count single molecules by mass", {"bold": True})]], size=16)
     source(s, "Concept and 93% transmission: Drachman et al., Nature Communications 15, 7709 (2024). Schematic redrawn.")
-    notes(s, ["Timing: 40 s",
-              "Ion field emission (IFE): a glass tip filled with an ion or protein solution has an opening under 100 nm. A strong electric field from the extractor electrode pulls individual ions out of the liquid surface straight into high vacuum.",
-              "Conventional electrospray goes liquid to droplets to smaller droplets to ions, and loses most ions on the way (about 1% reach the analyzer). IFE goes liquid to individual ions.",
-              "Why it matters: in one salt-solution measurement 93% of emitted ions reached a detector 50 cm away; no differential vacuum stages; nanopores could be made in dense arrays on chips. That is a path to precise, scalable single-molecule mass spectrometry.",
-              "Source: Drachman et al., Nat. Commun. 15, 7709 (2024)."])
+    notes(s, ["Timing: 35 s",
+              "Ion field emission (IFE): a strong field from the extractor pulls individual ions out of the liquid at a nanopore tip under 100 nm, straight into high vacuum.",
+              "Electrospray goes through droplets and loses most ions; IFE goes liquid to ions directly. In one measurement 93% of emitted ions reached a detector 50 cm away.",
+              "No vacuum stages, and nanopores can be made in dense arrays: a path to precise, scalable single-molecule mass spectrometry."])
 
     # 4 Measure the beam (SURF slide 16 diagram)
     s = new_slide()
@@ -440,27 +429,45 @@ if not SAMPLE:
     LAYOUT_LOG.append((s._n, "diagram", 0.5, 1.55, 9.0, 2.7, 12))
     text(s, 0.44, 4.45, 9.12, 0.5, [[("We do not yet know how the ions leave the pore: their angles and energies.",
                                       {"bold": True})]], size=16)
-    notes(s, ["Timing: 30 s",
-              "To understand the emission mechanism we need to see the beam. A microchannel plate (MCP) turns each arriving ion into an electron avalanche; a phosphor screen turns that into a light spot; a camera outside the vacuum records the image.",
-              "The image tells us the beam width, its divergence and where in the beam the ions are, which we can compare against models of the emission.",
-              "Catch: the beam spreads at roughly 20 degrees half-angle and the MCP is only 4 cm across, so we need electrodes to steer and focus the beam onto it."])
+    notes(s, ["Timing: 25 s",
+              "To understand the emission we need to see the beam: an MCP turns each ion into an electron avalanche, a phosphor screen into light, and a camera records the image.",
+              "The beam spreads at about 20 degrees and the MCP is 4 cm across, so we need electrodes to steer and focus it onto the detector."])
 
-    # 5 Steer and focus through the lens stack
+    # 5 Steer and focus through the lens stack (introduces theta, r, eta, dtheta)
     s = new_slide()
     title(s, "Steer and focus through a lens stack")
-    stack(s, 0.6, 1.65, 8.8, 1.55, {f"e{k}": "LV" for k in range(1, 10)}, defl="GND", beam=True, labels=False)
+    x0, y0, w0, h0 = 0.6, 1.7, 8.8, 1.55
+    stack(s, x0, y0, w0, h0, {f"e{k}": "LV" for k in range(1, 10)}, beam=True, labels=False)
+    sx, sy, ya = w0 / 227.0, h0 / 68.0, y0 + h0 / 2
+
+    def X(z):
+        return x0 + (z + 22.0) * sx
+
+    axis = s.shapes.add_connector(MSO_CONNECTOR.STRAIGHT, Inches(X(0)), Inches(ya), Inches(X(189)), Inches(ya))
+    axis.line.color.rgb = rgb(GRAY)
+    axis.line.width = Pt(1.0)
+    axis.line.dash_style = MSO_LINE_DASH_STYLE.DASH
+    arrow(s, X(0), ya, X(10), ya - 17 * sy, color=DKGREEN, width=2.25)           # one emitted ion: angle theta
+    text(s, X(0) + 0.3, ya - 0.31, 0.25, 0.3, [[("θ", {"bold": True})]], size=18, color=DKGREEN, kind="label")
+    arrow(s, X(186), ya, X(186), ya - 18.5 * sy, color=DKGREEN, width=2.25)      # where it lands: radius r
+    text(s, X(186) - 0.3, ya - 0.36, 0.22, 0.3, [[("r", {"bold": True})]], size=18, color=DKGREEN,
+         align=PP_ALIGN.RIGHT, kind="label")
+    text(s, X(-21), y0 - 0.33, 2.6, 0.26, [[("θ", {"bold": True, "color": DKGREEN}), (": angle the ion leaves the tip", {})]],
+         size=14, kind="label")
+    text(s, X(194) - 2.6, y0 - 0.33, 2.6, 0.26, [[("r", {"bold": True, "color": DKGREEN}), (": where it lands on the MCP", {})]],
+         size=14, align=PP_ALIGN.RIGHT, kind="label")
     cw = 4.44
-    card(s, 0.44, 3.75, cw, 0.95, "Collect ions: η", ["fraction of emitted ions that land on the MCP"])
-    card(s, 0.44 + cw + 0.24, 3.75, cw, 0.95, "Resolve angles: δθ",
-         ["smallest emission-angle difference the image can tell apart"])
-    text(s, 0.44, 4.78, 9.12, 0.3, [[("Choose voltages, positions and which plates to keep: more η, finer δθ.",
+    card(s, 0.44, 3.65, cw, 1.1, "Collect ions: η", ["fraction of emitted ions that land on the MCP"])
+    card(s, 0.44 + cw + 0.24, 3.65, cw, 1.1, "Resolve angles: δθ",
+         ["smallest change in θ we can read from r; smaller δθ = finer resolution"])
+    text(s, 0.44, 4.83, 9.12, 0.3, [[("Choose voltages, positions and which plates to keep: more η, smaller δθ.",
                                       {"bold": True})]], size=16)
-    source(s, "Schematic, not to scale: tip, 9 electrode plates E1 to E9, deflectors d1 and d2, MCP detector.")
-    notes(s, ["Timing: 45 s",
-              "This is the electrode stack in our chamber: the tip, nine plates E1 to E9 with 5 mm bores (4 lens plates and 5 accelerator plates), two deflectors, then the MCP.",
-              "Every plate can sit on a voltage supply, be grounded, be moved along the axis, or be taken out. The tip-to-E1 gap and the MCP voltage are also free.",
-              "Two numbers score a design. Collection efficiency eta: the fraction of emitted ions that land on the MCP. Angular resolution delta-theta: the worst-case smallest difference in emission angle we can tell apart from where ions land, given the detector's 70 micrometer resolution. A bigger, single-valued image gives a finer delta-theta.",
-              "They fight each other: squeezing the beam through the bores keeps eta high but shrinks the image. The design problem is to get the finest delta-theta while collecting at least a set fraction of the ions."])
+    source(s, "Schematic, not to scale: tip, 9 electrode plates E1 to E9, MCP detector.")
+    notes(s, ["Timing: 40 s",
+              "Our electrode stack: the tip, nine plates E1 to E9 with 5 mm holes, then the MCP. Each plate can be powered, grounded, moved or removed.",
+              "Two variables: theta is the angle an ion leaves the tip; r is how far from the center it lands on the MCP. The lenses map each theta to a radius r(theta), and from the image we read theta back.",
+              "Two scores. Collection efficiency eta: the fraction of ions that land on the MCP. Angular resolution delta-theta: the smallest change in theta we can tell apart from r, given the detector's 70 micrometer pixels. A bigger image means a smaller delta-theta, so finer resolution.",
+              "They trade off: squeezing the beam through the holes keeps eta high but shrinks the image. Goal: the smallest delta-theta while collecting at least a set fraction of ions."])
 
     # 6 Too many knobs
     s = new_slide()
@@ -484,10 +491,9 @@ if not SAMPLE:
     bullets(s, 0.44, 3.95, 9.12, 1.0, ["Optimizer alone: tunes numbers in a fixed stack",
                                        "Agent loop: also changes the stack, then lets the optimizer tune it"],
             size=16)
-    notes(s, ["Timing: 25 s",
-              "About 10 to 15 continuous knobs (voltages, gap, MCP position) plus discrete structure choices (which of the plates stay, which supply each uses, which ones move).",
-              "Bayesian optimization is good at the continuous part inside fixed bounds but cannot decide to take a plate out or rewire the supplies.",
-              "So the agent loop owns the structural choices and the bounds; the optimizer tunes each proposal with COMSOL in the loop; a deterministic checker scores every simulation."])
+    notes(s, ["Timing: 20 s",
+              "About 10 to 15 continuous knobs plus discrete choices: which plates stay, which supply each uses, which ones move.",
+              "Bayesian optimization handles the continuous part inside fixed bounds but cannot take a plate out. The agent loop owns the structure; the optimizer tunes it with COMSOL in the loop."])
 
     # 7 Section
     section("How the agent loop works", ["Timing: 5 s",
@@ -498,127 +504,115 @@ s = new_slide()
 title(s, "One round of the agent loop")
 loop_diagram(s)
 notes(s, ["Timing: 30 s",
-          "Three LLM agents (green; Claude Opus 5.5 through headless Claude Code) sit around deterministic tools (blue).",
-          "One round: the planner proposes a layout and bounds; the validator checks it; the Bayesian optimizer runs 20 to 40 COMSOL simulations; the checker scores each one; everything goes into the run log.",
-          "The critic reads the plots and the planner's claims with a fresh context and accepts, disputes or rejects the round; its verdict and the history go back to the planner for the next round.",
-          "If the planner needs geometry the model cannot express, the editor writes a sandboxed COMSOL edit and I approve it. The planner escalates to me when the spec itself is the problem.",
-          "Design rule: the LLMs only make judgment calls; anything checkable is checked by code, between every agent step."])
+          "Three LLM agents (green; Claude Opus 5.5) around deterministic tools (blue).",
+          "One round: planner proposes, validator checks, the optimizer runs 20 to 40 COMSOL simulations, the checker scores each, and the critic judges the round from the run log. The editor builds new geometry when needed; I approve it.",
+          "Design rule: LLMs only make judgment calls; anything checkable is checked by code between agent steps. Next, one slide per piece: what goes in, what comes out."])
 
 if not SAMPLE:
+    # 9 to 14: one slide per module, input -> output, with the Lab Report 3 demo as the example
+    def io(s, inp, out, col):
+        x, w = 0.44, 4.3
+        card(s, x, 1.98, w, 1.3, "Input", inp, outline=col)
+        arrow(s, x + w / 2, 3.3, x + w / 2, 3.58)
+        card(s, x, 3.6, w, 1.3, "Output", out, outline=col, fill=PALE if col == GREEN else PALEBLUE)
+
+    def example(s, head, lines, y=1.98, h=2.92):
+        card(s, 5.0, y, 4.56, h, head, lines, outline=GRAY)
+
+    EX = "Example: Lab Report 3 demo, “does a wider screen mesh help?”"
+
     # 9 Planner
     s = new_slide()
-    title(s, "Planner proposes a structure and bounds")
+    title(s, "Planner: decide what to try next")
     track(s, "planner")
-    card(s, 0.44, 2.05, 3.6, 2.2, "My goal", ["Test whether a wider screen mesh (10 to 40 mm) beats the as-built 11 mm mesh",
-                                              "The spec still decides what is better"])
-    arrow(s, 4.12, 3.15, 4.62, 3.15)
-    card(s, 4.7, 2.05, 4.86, 2.2, "Planner: edit_then_optimize",
-         ["Swap in the wide mesh, sweep its opening",
-          "Reason: every B0 best sits at η 0.433, so the mesh may clip wide-angle ions",
-          "Diagnoses failures: parametric, structural or spec"], fill=PALE)
-    text(s, 0.44, 4.5, 9.12, 0.3, [[("Plausible reasoning, but the evidence later says otherwise.", {"bold": True})]],
-         size=16)
-    source(s, "Lab Report 3 demo-1 (Nov 15, 2026): 4 rounds, 80 COMSOL solves, 13 agent calls, about $2.07.")
-    notes(s, ["Timing: 25 s",
-              "I gave the planner a goal: test whether a wider screen mesh in front of the MCP helps.",
-              "The planner chose edit_then_optimize: have the editor add the wide mesh, then sweep its opening from 10 to 40 mm. Its reason: every feasible baseline (B0) best sat at eta 0.433, so it guessed the 11 mm mesh was clipping wide-angle ions.",
-              "Each proposal comes with testable claims, and when a round fails the planner classifies why: a parameter problem, a structural problem, or a problem with the spec itself.",
-              "B0 = the Bayesian optimizer alone on the as-built stack with the same budget; it is the baseline throughout the talk."])
+    io(s, ["Spec and goal from me", "Run log: results, critic verdicts"],
+       ["Next study: plates, wiring, bounds", "Claims to test, or a question for me"], GREEN)
+    example(s, "Example: “try a wider mesh”", ["Plan: editor adds a mesh-opening parameter, optimizer sweeps it 10 to 40 mm",
+                                              "Claim: the 11 mm mesh clips wide-angle ions"], h=1.6)
+    source(s, EX)
+    notes(s, ["Timing: 20 s",
+              "Input: my spec and goal, plus the run log. Output: the next study (which plates, which supply each uses, what bounds), with claims the round should test.",
+              "When a round fails it says why: a parameter, the structure, or the spec itself; a spec problem goes to me.",
+              "Example: I asked whether a wider screen mesh helps; it planned to have the editor add the mesh opening as a parameter and sweep it."])
 
     # 10 Validator
     s = new_slide()
-    title(s, "Validator stops bad plans before any solve")
+    title(s, "Validator: stop bad plans before any solve")
     track(s, "validator")
-    cw = 2.88
-    card(s, 0.44, 2.05, cw, 2.3, "Every proposal",
-         ["Parts exist in the inventory", "Plates keep 2.23 mm gaps", "Voltages within supply limits"],
+    io(s, ["Planner's proposed study"], ["Pass to the optimizer, or reject with a reason"], BLUE)
+    card(s, 5.0, 1.98, 4.56, 1.95, "Checks (plain code, no LLM)",
+         ["Parts exist; plates keep 2.23 mm gaps", "Voltages within supply limits", "Not a near-duplicate of a past study"],
          outline=BLUE)
-    card(s, 0.44 + cw + 0.24, 2.05, cw, 2.3, "Missing constraint",
-         ["Mesh to MCP gap was undefined", "Planner escalated it as a spec problem; I set 12.7 mm"],
-         outline=BLUE)
-    card(s, 0.44 + 2 * (cw + 0.24), 2.05, cw, 2.3, "Near-duplicate study",
-         ["Bounds overlapped a past round by 80% or more", "Rejected; planner widened the opening to 20 to 40 mm"],
-         outline=BLUE)
-    source(s, "Lab Report 3 demo-1, rounds 2 and 4.")
-    notes(s, ["Timing: 20 s",
-              "The validator is plain code. It checks every proposal against the parts inventory, the mechanical rules (minimum gaps, what fits in each chamber) and the supply limits, before a single simulation is spent.",
-              "In the demo it caught a missing constraint (the gap between mesh and MCP was undefined); the planner recognised this as a spec problem and asked me instead of guessing.",
-              "It also blocks near-duplicate studies, so the planner cannot burn budget repeating itself."])
+    text(s, 5.0, 4.1, 4.56, 0.8, ["Example: blocked a study 80% overlapping an earlier one; the planner widened its range."],
+         size=14, color=GRAY)
+    source(s, EX)
+    notes(s, ["Timing: 15 s",
+              "Plain code, run on every proposal before a single simulation is spent: parts inventory, mechanical rules, supply limits, and duplicate studies.",
+              "It is cheap and certain, so the agents never have to be trusted with these rules."])
 
     # 11 Editor
     s = new_slide()
-    title(s, "Editor builds new geometry; I approve it")
+    title(s, "Editor: build new geometry; I approve it")
     track(s, "editor")
-    w_img, h_img = image(s, "lr3_editor_0.png", 0.44, 2.0, w=5.5,
-                         caption="COMSOL model after the edit: new parameter d_mesh_open (left), mesh line (right).",
+    io(s, ["Planner's request for new geometry", "COMSOL model tree and API docs"],
+       ["Sandboxed edit script: a new model variant", "Must match the old model at defaults"], GREEN)
+    w_img, h_img = image(s, "lr3_editor_0.png", 5.0, 2.0, w=4.56,
+                         caption="Example: made the mesh opening a parameter, d_mesh_open (one call, 46 s).",
                          alt="COMSOL parameter table with the new d_mesh_open parameter, and the 2D geometry with the mesh line")
     for fx, fy, fw, fh in [(0.0, 0.52, 0.21, 0.07), (0.625, 0.515, 0.09, 0.08)]:
-        shape(s, MSO_SHAPE.OVAL, 0.44 + fx * w_img - 0.05, 2.0 + fy * h_img - 0.04, fw * w_img + 0.1,
+        shape(s, MSO_SHAPE.OVAL, 5.0 + fx * w_img - 0.05, 2.0 + fy * h_img - 0.04, fw * w_img + 0.1,
               fh * h_img + 0.08, line=GREEN, width=2.25)
-    bullets(s, 6.2, 2.05, 3.36, 2.6, ["Writes a sandboxed COMSOL edit script",
-                                      "Made the mesh opening a parameter (11 mm as built)",
-                                      "One call, 46 s", [("I approve every new variant", {"bold": True})]], size=16)
-    source(s, "Lab Report 3 demo-1, round 1. Editor agent: Claude Opus 5.5 with COMSOL API docs and model introspection.")
-    notes(s, ["Timing: 20 s",
-              "When the planner needs geometry the model cannot express yet, the editor agent writes a sandboxed edit script against the COMSOL API, using introspection of the model tree and the COMSOL reference manual.",
-              "Here it turned the screen mesh opening into a parameter, d_mesh_open, defaulting to the as-built 11 mm, in one call of 46 s.",
-              "Checks: the variant must reproduce the parent exactly at the default value, and a human (me) approves it before any study uses it."])
+    text(s, 5.0, 4.45, 4.56, 0.4, [[("I approve every new variant.", {"bold": True})]], size=16)
+    source(s, EX)
+    notes(s, ["Timing: 15 s",
+              "When the plan needs geometry the model cannot express, the editor writes a sandboxed COMSOL edit from the model tree and the API docs.",
+              "A new variant must reproduce the old model at its default values, and I approve it before any study uses it."])
 
     # 12 Optimizer + COMSOL
     s = new_slide()
-    title(s, "Optimizer tunes voltages with COMSOL")
+    title(s, "Optimizer + COMSOL: tune and simulate")
     track(s, "optimizer")
-    image(s, "run5b_agent_best_trajectories.png", 0.44, 2.0, h=2.85,
-          caption="Ion paths in one COMSOL solve (shade = launch angle).",
+    io(s, ["Approved structure and the planner's bounds"],
+       ["20 to 40 simulated designs per round", "Each: voltages, positions, ion paths"], BLUE)
+    image(s, "run5b_agent_best_trajectories.png", 5.0, 2.0, w=4.4,
+          caption="Ion paths in one COMSOL simulation (shade = emission angle).",
           alt="COMSOL ion trajectories from the tip through the plates to the MCP")
-    bullets(s, 5.6, 2.05, 3.96, 2.6, ["Bayesian optimization inside the planner's bounds",
-                                      "20 to 40 solves per round, 500 per run",
-                                      "2D axisymmetric model: fields, then ion tracing, about 30 s",
-                                      "A resume refuses to switch simulator backend"], size=16)
     source(s, "Trajectories: run 5b agent best design (job bdffd6d3).")
-    notes(s, ["Timing: 20 s",
-              "Inside each round, a Bayesian optimizer tunes the continuous knobs (supply voltages, tip-to-E1 gap, MCP voltage and position, positions of moved plates) within the bounds the planner set.",
-              "Each evaluation is a full COMSOL solve: electrostatics, then particle tracing of ions launched over the emission cone. 2D axisymmetric, about 30 s each on the AWS machine.",
-              "Guard added after the demo: a resumed run reuses its config and refuses to run on a different simulator backend (the reason comes on the critic slide)."])
+    notes(s, ["Timing: 15 s",
+              "Bayesian optimization tunes the continuous knobs (voltages, gaps, MCP position) inside the planner's bounds.",
+              "Each evaluation is a full COMSOL simulation: fields, then ion tracing, about 30 s in 2D."])
 
     # 13 Checker
     s = new_slide()
-    title(s, "Checker scores every simulation")
+    title(s, "Checker: score every simulation")
     track(s, "checker")
-    image(s, "ghost_r_theta.png", 0.44, 2.0, h=2.85,
-          caption="Ions at 28 to 34° fold back onto the image (ghosts).",
+    io(s, ["Per-ion data: launch angle, landing point, fate"],
+       ["Scores η, r(θ), δθ", "Flags ghost ions and crossovers"], BLUE)
+    image(s, "ghost_r_theta.png", 5.0, 2.0, w=4.4,
+          caption="Example: ions at 28 to 34° fold back onto the image (ghosts).",
           alt="r(theta) plot with ghost ions at high angles landing inside the main image")
-    card(s, 5.55, 2.05, 4.01, 1.15, "Scores", ["η, landing map r(θ), worst-case δθ"], outline=BLUE)
-    card(s, 5.55, 3.4, 4.01, 1.45, "Catches",
-         ["Crossovers and ghost ions (cap 1%)", "Unconverged or nonphysical solves"], outline=BLUE)
-    source(s, "Ghost-ion rule: run 4, round 3 (job ce7a822a); commit 427f6c3.")
-    notes(s, ["Timing: 25 s",
-              "The checker is deterministic code run on every simulation: it builds the table of what happened to each ion, the landing map r(theta), collection eta and worst-case delta-theta.",
-              "It flags designs where the image is not single-valued: crossovers, or ghost ions at high angles that slip between plates and land on top of the main image, which would make an angle ambiguous. Ghost weight is now capped at 1%.",
-              "That ghost rule came from the critic: in run 4 the checker passed 0.112 deg at eta 0.713, the critic spotted the ghosts in this plot, and the real eta was about 0.55, infeasible. A critic finding became a checker rule."])
+    source(s, "Ghost-ion rule: run 4, round 3 (job ce7a822a).")
+    notes(s, ["Timing: 15 s",
+              "Deterministic code on every simulation: what happened to each ion, the landing map r(theta), eta and worst-case delta-theta.",
+              "It rejects images where two angles land at the same radius, such as these ghost ions. This rule was added after the critic spotted ghosts the checker had passed."])
 
     # 14 Critic
     s = new_slide()
-    title(s, "Critic rejects a result too good to be true")
+    title(s, "Critic: judge the round like a physicist")
     track(s, "critic")
-    text(s, 0.44, 2.0, 3.2, 0.7, [[("0.60°", {"size": 40, "bold": True, "color": GREEN})]], kind="stat")
-    text(s, 0.44, 2.75, 3.2, 1.6, ["at η 0.70, vs 1.08° for B0", "Checker said: valid, feasible"], size=16,
-         spacing=6)
-    card(s, 3.95, 2.05, 5.61, 2.0, "Critic: reject (83 s)",
-         ["Rays run straight through ±140 V lenses", "Launch slopes need 4.2 keV; ions have 2 eV",
-          "Time of flight fits no physics"], fill=PALE)
-    text(s, 3.95, 4.25, 5.61, 0.6, [[("Cause: a resumed run used the mock simulator.", {"bold": True})],
-                                    "Now a resume refuses a different backend."], size=16, spacing=2)
-    source(s, "Lab Report 3 demo-1, round 2: 32 jobs on the mock backend.")
-    notes(s, ["Timing: 30 s",
-              "Round 2 came back at 0.60 deg with eta 0.70, much better than B0's 1.08 deg, and the checker marked it valid and feasible.",
-              "The critic, with a fresh context and only the plots and claims, rejected it: the rays ran straight through the lenses, the launch slopes would need about 4.2 keV at the tip when ions have 2 eV, and the time of flight matched neither ballistic flight nor the plotted potential.",
-              "Cause: the run was resumed without its config overrides, so all 32 jobs ran on the mock backend used for testing. The fix is now deterministic: a resume reuses the overrides and refuses a different backend.",
-              "Pattern: the critic catches what the rules miss; then we turn the catch into a rule."])
+    io(s, ["Trajectory and r(θ) plots, ion fate tables", "Planner's claims for the round"],
+       ["Verdict: accept, dispute or reject", "Critique and suggestions for the planner"], GREEN)
+    example(s, "Example: too good to be true", ["Checker passed 0.60° (B0: 1.08°)",
+                                               "Critic: rays fly straight through charged lenses; impossible",
+                                               "Cause: the run used the test (mock) simulator"], h=1.9)
+    source(s, EX + " Round 2.")
+    notes(s, ["Timing: 20 s",
+              "A fresh-context LLM that reads the plots and fate tables and checks the planner's claims against them, then returns a verdict and suggestions.",
+              "It catches what the rules miss: here a result the checker passed was physically impossible, because a resumed run had used the mock simulator. That catch became a code check, so the critic's findings turn into rules."])
 
     # 15 Demo outcome
     s = new_slide()
-    title(s, "Demo outcome: the mesh was not the limit")
+    title(s, "Example outcome: the image was too small")
     cx, cy, R = 2.4, 3.05, 1.55
     shape(s, MSO_SHAPE.OVAL, cx - R, cy - R, 2 * R, 2 * R, fill=BLACK)
     r = R * 2.24 / 20
@@ -628,16 +622,14 @@ if not SAMPLE:
     text(s, cx + R - 0.2, cy - R - 0.12, 1.6, 0.3, ["image: r ≈ 2 mm"], size=12, color=TEXT, kind="label")
     text(s, cx - R, cy + R + 0.08, 2 * R, 0.3, ["MCP active area: r = 20 mm"], size=12, color=GRAY,
          align=PP_ALIGN.CENTER, kind="label")
-    bullets(s, 4.6, 1.7, 4.96, 2.2, ["Wide mesh: 1.45°, worse than B0's 1.08°",
-                                     "Image fills 1/10 of the detector radius",
-                                     "Detector pixels alone limit δθ to about 1.4°"], size=16)
-    text(s, 4.6, 3.2, 4.96, 0.7, [[("Next: let the agent remove plates so the image can grow.", {"bold": True})]],
+    bullets(s, 4.6, 1.7, 4.96, 1.4, ["Wider mesh: no better than B0", "Image fills 1/10 of the detector radius"],
+            size=16)
+    text(s, 4.6, 2.9, 4.96, 0.7, [[("Next: let the agent remove plates so the image can grow.", {"bold": True})]],
          size=16)
-    source(s, "Lab Report 3 demo-1, rounds 3 and 4 (critic verdicts: dispute).")
-    notes(s, ["Timing: 20 s",
-              "On the real simulator, the wide mesh gave 1.45 deg at eta 0.607 (round 3) and 1.47 deg when forced to 25 mm (round 4): no better than B0.",
-              "The critic disputed both rounds and found the real limit: the image only spans about 2 mm of the 20 mm MCP radius, so the 70 micrometer detector resolution alone sets delta-theta near 1.4 deg.",
-              "That pointed to a structural change the optimizer cannot make: take plates out so the beam can spread. That is what the next runs test."])
+    source(s, "Lab Report 3 demo, rounds 3 and 4: 1.45° vs 1.08° for B0.")
+    notes(s, ["Timing: 15 s",
+              "The critic found the real limit: the image used only a tenth of the detector radius, so the detector pixels alone capped delta-theta.",
+              "That points to a structural change the optimizer cannot make: take plates out so the beam can spread. That is what the next runs test."])
 
     # 16 Section
     section("Does the loop beat the optimizer alone?",
@@ -647,76 +639,92 @@ if not SAMPLE:
     s = new_slide()
     title(s, "Run 5: start from the as-built stack")
     b0_5 = {"e1": "LV2", "e2": "LV4", "e3": "LV3", "e4": "LV4"} | {f"e{k}": "GND" for k in range(5, 10)}
-    stack(s, 0.6, 1.75, 8.8, 1.3, b0_5, defl="GND")
+    stack(s, 0.6, 1.75, 8.8, 1.3, b0_5)
     stack_legend(s, 0.6, 3.45)
     cw = 2.88
-    card(s, 0.44, 3.85, cw, 1.2, "5a and 5b", ["5a: joined chambers (cfg 3)", "5b: tube alone (cfg 1)"])
+    card(s, 0.44, 3.85, cw, 1.2, "5a and 5b", ["5a: joined chambers, MCP far", "5b: short tube, MCP close"])
     card(s, 0.44 + cw + 0.24, 3.85, cw, 1.2, "B0: optimizer alone",
-         ["9 plates, 4 supplies + MCP", "Tunes voltages, gap, MCP"], outline=BLUE)
+         ["9 plates, 4 supplies + MCP", "Tunes voltages and gaps"], outline=BLUE)
     card(s, 0.44 + 2 * (cw + 0.24), 3.85, cw, 1.2, "Agent loop", ["May remove, move, rewire",
                                                                   "Saw the B0 results"], fill=PALE)
-    source(s, "Both: η ≥ 0.85, 500 solves each. E2 and E4 share LV4 (Einzel lens). Not to scale.")
-    notes(s, ["Timing: 35 s (hide with slide 18 if over time)",
-              "Initial conditions for run 5: the as-built stack. The tip on LV1, E1 on LV2, and an Einzel lens E2-E3-E4 (E3 on LV3, E2 and E4 together on LV4). E5 to E9 are present and grounded; the MCP is on a high-voltage supply. So 9 plates, 4 low-voltage supplies plus the MCP supply.",
-              "5a runs in the joined chambers (configuration 3, deflectors present and grounded, MCP far away). 5b runs in the tube chamber alone (configuration 1: no deflectors, the MCP rides on the tie rods right behind the stack).",
-              "B0 tunes every voltage, the tip-to-E1 gap and the MCP within limits, 500 solves. The agent loop starts from the same stack and the same 4 supplies, may remove, move or rewire plates, and saw the B0 results. Both must collect eta at least 0.85."])
+    source(s, "Both: η ≥ 0.85, 500 simulations each. E2 and E4 share LV4 (Einzel lens). Not to scale.")
+    notes(s, ["Timing: 30 s (hide slides 17 to 19 if over time)",
+              "Start: the as-built stack. Tip on LV1, an Einzel lens E1 to E4 on LV2 to LV4, and E5 to E9 grounded. So 9 plates on 4 low-voltage supplies plus the MCP supply.",
+              "5a uses the joined chambers with the MCP about 41 cm away; 5b uses the short tube alone with the MCP about 14 cm away.",
+              "B0 tunes every voltage and gap for 500 simulations. The agent loop gets the same supplies and budget, may remove, move or rewire plates, and saw B0's results. Both must collect eta at least 0.85."])
 
-    # 18 Run 5 results
+    # 18 Run 5a results
     s = new_slide()
-    title(s, "Run 5: removing plates wins")
-    image(s, "deck_run5.png", 0.75, 1.25, w=8.3,
-          alt="Best angular resolution so far vs number of COMSOL simulations for runs 5a and 5b, B0 in blue and the agent loop in orange")
-    text(s, 0.44, 4.95 - 0.12, 9.12, 0.3, [[("Agent removed E5 to E9 in both: ", {"bold": True}),
-                                            ("3.0x", {"bold": True, "color": ORANGE}),
-                                            (" (5a) and ", {"bold": True}),
-                                            ("56x", {"bold": True, "color": ORANGE}),
-                                            (" (5b) finer than B0", {"bold": True})]], size=16)
-    source(s, "Source: scripts/presentation_compare.py on results/runlog.sqlite; dots are single feasible solves.")
-    notes(s, ["Timing: 35 s (hide with slide 17 if over time)",
-              "Read the plot: x is simulations spent, y is the best delta-theta found so far among designs that collect eta at least 0.85. Lower is better. Blue: optimizer alone. Orange: agent loop.",
-              "5a: agent 0.151 deg (solve 55, round 2) vs B0 0.457 deg (solve 475): 3.0x finer. Its best keeps the B0 wiring but removes E5 to E9 and both deflectors, with the tip-to-E1 gap held to 10 to 20 mm.",
-              "5b: agent 0.259 deg vs B0 14.5 deg: 56x. B0 keeps every plate and must squeeze the beam through the 5 mm bores, so the image is under 1 mm. The agent's first round already removed E5 to E9 and beat B0's final best by solve 15. Its best (round 5) also grounds E1 and moves the supplies onto E2 to E4.",
-              "Cost: 26 LLM calls, $4.21 (5a); 24 calls, $3.91 (5b). Caveat: one run each, 2D model only."])
+    title(s, "Run 5a: removing E5 to E9, 3.0x finer")
+    image(s, "deck_run5a.png", 0.44, 1.3, w=4.45,
+          alt="Run 5a best angular resolution so far vs simulations: B0 blue 0.457, agent orange 0.151")
+    image(s, "deck_traj_run5a.png", 4.96, 1.3, w=4.6,
+          alt="Side views of the run 5a best designs: B0 with 9 plates, agent with 4 plates and a much wider beam")
+    source(s, "Joined chambers, η ≥ 0.85. Best designs: jobs 6c246a3b (B0), ccf40f76 (agent). Dots: single feasible simulations.")
+    notes(s, ["Timing: 25 s",
+              "Left: best delta-theta found so far vs simulations spent; lower is better. Blue: optimizer alone; orange: agent loop.",
+              "The agent reached 0.151 deg by simulation 55 vs B0's 0.457 deg after 475: 3.0x finer.",
+              "Right: its best design keeps only E1 to E4 and lets the beam spread to fill the detector; B0 must push the beam through all nine plates."])
 
-    # 19 Run 7 setup
+    # 19 Run 5b results
+    s = new_slide()
+    title(s, "Run 5b: fewer plates, 56x finer")
+    image(s, "deck_run5b.png", 0.44, 1.3, w=4.45,
+          alt="Run 5b best angular resolution so far vs simulations: B0 blue 14.5, agent orange 0.259")
+    image(s, "deck_traj_run5b.png", 4.96, 1.3, w=4.6,
+          alt="Side views of the run 5b best designs: B0 beam squeezed to a millimeter, agent beam spread over the MCP")
+    source(s, "Short tube, η ≥ 0.85. Best designs: jobs 2b559c41 (B0), bdffd6d3 (agent).")
+    notes(s, ["Timing: 25 s",
+              "With the MCP only 14 cm away, B0 has to squeeze the beam through all nine plates: the image is under a millimeter and delta-theta is 14.5 deg.",
+              "The agent removed E5 to E9 in its first round and passed B0's final best by simulation 15. Its best: 0.259 deg, 56x finer.",
+              "Caveat for run 5: one run each, 2D model only."])
+
+    # 20 Run 7 setup
     s = new_slide()
     title(s, "Run 7: every plate on its own supply")
     b0_7 = {f"e{k}": f"LV{k + 1}" for k in range(1, 10)}
-    stack(s, 0.6, 1.75, 8.8, 1.3, b0_7, defl="X")
+    stack(s, 0.6, 1.75, 8.8, 1.3, b0_7)
     stack_legend(s, 0.6, 3.45)
     card(s, 0.44, 3.9, 4.44, 1.1, "B0: optimizer alone", ["10 supplies, 9 plates; can set any plate near 0 V"],
          outline=BLUE)
     card(s, 5.12, 3.9, 4.44, 1.1, "Agent loop: cold start",
          ["Never sees B0's results; may remove, move, rewire"], fill=PALE)
-    source(s, "Both: joined chambers (configuration 3), η ≥ 0.85, 500 solves each, deflectors removed. Not to scale.")
-    notes(s, ["Timing: 35 s",
-              "Run 7 gives B0 the strongest fixed baseline we could: the tip and all nine plates each on their own low-voltage supply, LV1 to LV10, plus the MCP high voltage. Deflectors removed. So the optimizer can effectively switch off any plate by setting it near 0 V.",
-              "The agent loop gets the same chamber, the same 10 supplies and the same 500 solves, and may remove, move or rewire plates.",
-              "Cold start: the agent never sees B0's results in its prompts, so it cannot copy B0's answer.",
-              "We ran the agent loop twice (run A on the AWS machine, run B on the lab PC) to see how much it varies."])
+    source(s, "Both: joined chambers, η ≥ 0.85, 500 simulations each. Not to scale.")
+    notes(s, ["Timing: 25 s",
+              "Run 7 gives B0 the strongest fixed baseline: the tip and all nine plates each on their own supply, LV1 to LV10. B0 can effectively switch off a plate by setting it near 0 V.",
+              "The agent loop gets the same chamber, supplies and budget, but starts cold: it never sees B0's results.",
+              "We ran the agent loop twice, run A and run B, to see how much it varies."])
 
-    # 20 Run 7 results
+    # 21 Run 7 results
     s = new_slide()
     title(s, "Run 7: agent beats B0, but varies")
-    image(s, "deck_run7.png", 0.44, 1.25, w=5.35,
+    image(s, "deck_run7.png", 0.44, 1.3, w=5.5,
           alt="Run 7 best angular resolution so far vs simulations: B0 blue 0.291, agent run A orange 0.132, agent run B dashed orange 0.276")
-    text(s, 6.05, 1.3, 3.5, 0.7, [[("0.132°", {"size": 40, "bold": True, "color": ORANGE})]], kind="stat")
-    text(s, 6.05, 2.0, 3.5, 0.3, ["run A, 2.2x finer than B0 (0.291°)"], size=14)
-    text(s, 6.05, 2.45, 3.5, 0.3, [[("Run A: tip, E1, moved E2", {"bold": True})]], size=14)
-    stack(s, 6.15, 2.85, 3.3, 0.55, {"e1": "LV2", "e2": ("LV3", 5.3)}, defl=None, labels=False, names=False)
-    text(s, 6.05, 3.55, 3.5, 0.3, [[("Run B: kept all 9 plates, 0.276°", {"bold": True})]], size=14)
-    stack(s, 6.15, 3.95, 3.3, 0.55, {"e1": "LV2", "e2": "GND", "e3": "LV3", "e4": "GND", "e5": "GND",
-                                     "e6": "LV4", "e7": "GND", "e8": "GND", "e9": ("LV5", 6.0)},
-          defl=None, labels=False, names=False)
-    text(s, 6.05, 4.62, 3.5, 0.45, [[("Same loop, different paths: repeat runs needed", {"bold": True})]], size=14)
-    source(s, "Source: scripts/presentation_compare.py; jobs f42d7e3a (A), fb771752 (B), 5c41409a (B0).")
-    notes(s, ["Timing: 40 s",
-              "Run A: 0.132 deg at eta 0.898 (round 14) vs B0 0.291 deg: 2.2x finer. It passed B0's final best after 93 solves (1.1 h). Its path: round 2 removed E4 to E9; round 12 removed E3 and moved E2 back about 5 mm; rounds 13 and 14 refined. Best: tip 275 V, E1 62 V, E2 63 V, MCP -2802 V.",
-              "Run B, same code and prompts: 0.276 deg, only just ahead of B0. It settled early on a structure that keeps all nine plates (tip, E1, E3, E6 and a moved E9 powered, the rest grounded), and later rounds that removed plates did worse, so it never found run A's short two-plate lens.",
-              "So the loop's benefit is real but stochastic: the planner's early structural choices set which family of designs gets refined. One run each is not enough; we need repeats to report a success rate.",
-              "Cost: run A 31 LLM calls, $4.74, about 0.3 h of LLM time vs about 4.6 h of COMSOL time."])
+    xs, ws = 6.2, 3.36
+    text(s, xs, 1.35, ws, 0.65, [[("0.132°", {"size": 40, "bold": True, "color": ORANGE})]], kind="stat")
+    text(s, xs, 2.05, ws, 0.3, ["run A: 2.2x finer than B0 (0.291°)"], size=14)
+    text(s, xs, 2.55, ws, 0.5, [[("0.276°", {"size": 28, "bold": True, "color": ORANGE})]], kind="stat")
+    text(s, xs, 3.1, ws, 0.3, ["run B (repeat): just beats B0"], size=14)
+    text(s, xs, 3.7, ws, 1.0, [[("Same loop, different paths: early structure choices decide the result.",
+                                 {"bold": True})]], size=16)
+    source(s, "Jobs 5c41409a (B0), f42d7e3a (run A), fb771752 (run B).")
+    notes(s, ["Timing: 25 s",
+              "Run A: 0.132 deg, 2.2x finer than B0's 0.291 deg; it passed B0's final best after 93 simulations.",
+              "Run B, same code and prompts: 0.276 deg, only just ahead of B0.",
+              "So the benefit is real but stochastic. We need repeat runs to report a success rate, not a single best."])
 
-    # 21 Conclusion
+    # 22 Run 7 trajectories
+    s = new_slide()
+    title(s, "Run 7: run A's short lens spreads the beam")
+    image(s, "deck_traj_run7.png", 0.44, 1.28, w=9.12,
+          alt="Side views of the run 7 best designs: B0 with 9 powered plates, agent run A with 2 plates, agent run B with 9 plates")
+    source(s, "Dark green: powered plate; gray: grounded; black bar: MCP active area (r = 20 mm).")
+    notes(s, ["Timing: 25 s",
+              "B0 kept all nine plates powered; its beam stays narrow and uses about half the detector.",
+              "Run A removed all but E1 and E2 and moved E2 back: a short lens that lets the beam spread to fill the detector, so each angle gets more room.",
+              "Run B settled early on a design that keeps all nine plates, and later rounds that removed plates did worse, so it never found run A's design."])
+
+    # 23 Conclusion
     s = new_slide()
     title(s, "Conclusion")
     cw = 2.88
@@ -729,13 +737,12 @@ if not SAMPLE:
     text(s, 0.44, 3.55, 9.12, 0.6, [[("An agent loop that changes the structure, with code checks around it, "
                                      "found better ion optics than the optimizer alone for about $4 per run.",
                                      {"bold": True})]], size=16)
-    notes(s, ["Timing: 35 s",
-              "Structure matters more than tuning: in every run the agent's best design removed plates the optimizer had to keep, for 2.2x to 56x finer angular resolution at the same collection requirement and the same simulation budget.",
-              "The agents are useful because they are not trusted alone: the validator and checker catch bad plans and bad scores in code, the critic catches what the rules miss, and each new catch becomes a rule.",
-              "Limits: one run per setup (run 7's repeat shows the variance), and all scores are from the 2D model; Lab Report 3 found 3D delta-theta 4 to 6.5x worse, so finalists need 3D re-scoring.",
-              "Next: repeat runs, a 3D check on a stronger machine, and then the real thing: imaging the nanopore beam in the lab."])
+    notes(s, ["Timing: 30 s",
+              "In every run the agent's best design removed plates the optimizer had to keep: 2.2x to 56x finer delta-theta at the same eta and budget.",
+              "The agents work because they are not trusted alone: code checks catch bad plans and scores, the critic catches the rest, and its catches become rules.",
+              "Limits and next steps: the loop varies run to run, and scores are 2D only, so repeat runs and a 3D check come next, then imaging the real beam."])
 
-    # 22 Acknowledgments
+    # 24 Acknowledgments
     s = new_slide()
     title(s, "Acknowledgments")
     card(s, 0.44, 1.35, 4.44, 2.4, "ME/AM/CE 295",
@@ -744,8 +751,8 @@ if not SAMPLE:
          ["Mentors: Dvin Adalian, Prof. Michael Roukes", "Stein group, Brown University",
           "Will Davis Trust and the Student-Faculty Programs Office"])
     text(s, 0.44, 4.1, 9.12, 0.4, [[("Thank you! Questions?", {"bold": True, "color": GREEN, "size": 18})]], size=18)
-    notes(s, ["Timing: 15 s",
-              "Thank the course staff (Prof. Daraio, TAs Alice Xiong and Lauren Yoon), my mentors Dvin Adalian and Prof. Roukes, the Stein group at Brown, and the Will Davis Trust and SFP for funding.",
+    notes(s, ["Timing: 10 s",
+              "Thank the course staff, my mentors, the Stein group at Brown, and the Will Davis Trust and SFP for funding.",
               "AI use: agents run Claude Opus 5.5 via headless Claude Code; Claude Code also helped build the tooling and this deck."])
 
 prs.save(OUT if not SAMPLE else HERE / "Final_Presentation_sample.pptx")

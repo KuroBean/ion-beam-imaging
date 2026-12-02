@@ -171,8 +171,9 @@ def draw_run(ax, run: dict, legend: bool = True, ylabel: bool = True):
     ax.set_ylim(min(curves) / 1.35, max(curves) * 1.35)
     ax.set_xlim(0, x_end * 1.15)
     ax.set_xlabel("COMSOL simulations run so far")
-    if ylabel:
-        ax.set_ylabel(f"best angular resolution δθ so far\n(collecting η ≥ {run['eta_min']:g}; lower is better)")
+    if ylabel:   # resolution is finer when dtheta is smaller, so say "lower dtheta", not "lower resolution"
+        ax.set_ylabel(f"best angular resolution so far\nδθ (deg), lower δθ is better", fontweight="bold",
+                      color=STYLE["ink"])
     if legend:
         ax.legend(loc="upper right")
 
@@ -244,22 +245,18 @@ def deck(runs: list[dict]) -> list[Path]:
     DECK.mkdir(parents=True, exist_ok=True)
     out = []
     by = {r["key"]: r for r in runs}
-    fig, axs = plt.subplots(1, 2, figsize=(10, 4.4))
-    for i, (ax, k, t) in enumerate(zip(axs, ["run5a", "run5b"], ["Run 5a (configuration 3)", "Run 5b (configuration 1)"])):
-        draw_run(ax, by[k], legend=i == 0, ylabel=i == 0)
-        ax.set_title(t, loc="left", fontsize=STYLE["label_size"], color=STYLE["ink"], pad=8)
-    fig.subplots_adjust(left=0.11, right=0.97, bottom=0.14, top=0.9, wspace=0.2)
-    p = DECK / "deck_run5.png"
-    fig.savefig(p, dpi=STYLE["dpi"], facecolor=STYLE["background"])
-    out.append(p)
-    plt.close(fig)
-    fig, ax = plt.subplots(figsize=(6.2, 4.3))
-    draw_run(ax, by["run7"])
-    fig.subplots_adjust(left=0.18, right=0.96, bottom=0.14, top=0.97)
-    p = DECK / "deck_run7.png"
-    fig.savefig(p, dpi=STYLE["dpi"], facecolor=STYLE["background"])
-    out.append(p)
-    plt.close(fig)
+    # drawn at the size they appear on the slide, so font sizes are real points
+    for key, size, left in [("run5a", (4.5, 3.6), 0.25), ("run5b", (4.5, 3.6), 0.25), ("run7", (5.6, 3.7), 0.2)]:
+        with plt.rc_context({"axes.labelsize": 13, "xtick.labelsize": 12, "ytick.labelsize": 12,
+                             "legend.fontsize": 12}):
+            fig, ax = plt.subplots(figsize=size)
+            draw_run(ax, by[key])
+            ax.legend(loc="upper right", handlelength=1.6)
+            fig.subplots_adjust(left=left, right=0.97, bottom=0.15, top=0.97)
+            p = DECK / f"deck_{key}.png"
+            fig.savefig(p, dpi=STYLE["dpi"], facecolor=STYLE["background"])
+            out.append(p)
+            plt.close(fig)
     return out
 
 
