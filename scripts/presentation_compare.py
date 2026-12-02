@@ -244,7 +244,10 @@ def deck(runs: list[dict]) -> list[Path]:
     """Figures for the final presentation: no figure titles (the slide has one), sized for a slide."""
     DECK.mkdir(parents=True, exist_ok=True)
     out = []
-    by = {r["key"]: r for r in runs}
+    # the talk names the arms in plain words: test 1 (run 5b) = "baseline only", test 2 (run 7) = "optimizer only"
+    names = {"run5a": ["optimizer alone", "agentic loop"], "run5b": ["baseline only", "agentic loop"],
+             "run7": ["optimizer only", "agentic loop, run A", "agentic loop, run B (repeat)"]}
+    by = {r["key"]: {**r, "arms": [{**a, "label": n} for a, n in zip(r["arms"], names[r["key"]])]} for r in runs}
     # drawn at the size they appear on the slide, so font sizes are real points
     for key, size, left in [("run5a", (4.5, 3.6), 0.25), ("run5b", (4.5, 3.6), 0.25), ("run7", (5.6, 3.7), 0.2)]:
         with plt.rc_context({"axes.labelsize": 13, "xtick.labelsize": 12, "ytick.labelsize": 12,

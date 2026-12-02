@@ -39,6 +39,7 @@ JOBS = {  # job id -> folder (B0 studies or agent runs)
     "5c41409ab0874a4f938e6fe728fc20bd": "studies/b0-c3_asbuilt_allplates_nomesh_lv10-2d-run7",
     "f42d7e3a0d2d46c480402aa1b230039b": "runs/run-7-c3-nomesh-lv10-cold",
     "fb77175212aa40a8adc8bd78e258b586": "runs/run-7pc-c3-nomesh-lv10-cold",
+    "e708fe7e29a94336ac3def8c0cd2f7a5": "runs/demo-1",          # LR3 demo round 2: ran on the mock backend
 }
 
 
@@ -92,13 +93,71 @@ def figure(name, rows, size, zmax):
     print("wrote", FIG / name)
 
 
-figure("deck_traj_run5a.png",
-       [("6c246a3ba7624379b6eb1c47f2ad1c84", "Optimizer alone (B0): 0.457°", BLUE),
-        ("ccf40f76b7e74e449f133ed8e6e1907e", "Agent loop: 0.151°", ORANGE)], (4.7, 3.6), 425)
-figure("deck_traj_run5b.png",
-       [("2b559c41d11a41909cbefca4e19fd317", "Optimizer alone (B0): 14.5°", BLUE),
-        ("bdffd6d340d344c9bca0bea8b81f13c7", "Agent loop: 0.259°", ORANGE)], (4.7, 3.6), 150)
-figure("deck_traj_run7.png",
-       [("5c41409ab0874a4f938e6fe728fc20bd", "Optimizer alone (B0): 0.291°", BLUE),
-        ("f42d7e3a0d2d46c480402aa1b230039b", "Agent loop, run A: 0.132°", ORANGE),
-        ("fb77175212aa40a8adc8bd78e258b586", "Agent loop, run B (repeat): 0.276°", ORANGE)], (9.1, 3.75), 425)
+def checker_fig(job="f42d7e3a0d2d46c480402aa1b230039b", name="deck_checker.png"):
+    """Two simple checker views of one simulation: where the ions end up, and the landing map r(theta)."""
+    d = REPO / "results" / JOBS[job] / "jobs" / job
+    m = json.loads((d / "metrics.json").read_text())
+    fates, mp = m["fates"], m["mapping"]
+    fig, (a1, a2) = plt.subplots(2, 1, figsize=(4.56, 2.75), gridspec_kw={"height_ratios": [1, 1.5]})
+    labels = ["on the MCP (η)", "hit a plate", "missed the MCP"]
+    vals = [fates["mcp_active"], fates["electrode"] + fates["wall"], fates["mcp_outside"]]
+    cols = [DKGREEN, GRAY, GRAY]
+    a1.barh(labels[::-1], [v * 100 for v in vals[::-1]], color=cols[::-1], height=0.62)
+    for k, v in enumerate(vals[::-1]):
+        a1.text(v * 100 + 1.5, k, f"{v:.0%}", va="center", fontsize=12, color=INK)
+    a1.set_xlim(0, 112)
+    a1.set_xticks([])
+    a1.tick_params(axis="y", labelsize=12, colors=INK, length=0)
+    for sp in ("top", "right", "bottom"):
+        a1.spines[sp].set_visible(False)
+    a1.set_title("Where the ions end up", loc="left", fontsize=12, fontweight="bold", color=INK, pad=2)
+    th = np.array(mp["theta_deg"][:mp["n_eval"]])
+    r = np.array(mp["r_mm"][:mp["n_eval"]])
+    a2.plot(th, r, color=DKGREEN, marker="o", ms=3, lw=1.6)
+    a2.set_xlim(0, 35)
+    a2.set_ylim(0, 21)
+    a2.set_xlabel("emission angle θ (deg)", fontsize=12)
+    a2.set_ylabel("r (mm)", fontsize=12)
+    a2.tick_params(labelsize=11)
+    a2.grid(True, color=GRID, lw=0.6)
+    for sp in ("top", "right"):
+        a2.spines[sp].set_visible(False)
+    a2.set_title("Landing map r(θ): one radius per angle", loc="left", fontsize=12, fontweight="bold", color=INK,
+                 pad=2)
+    a2.text(34, 3, f"δθ = {m['score']:.2f}°\nfrom spot size ÷ slope", ha="right", va="bottom", fontsize=12,
+            color=INK)
+    fig.subplots_adjust(left=0.31, right=0.97, bottom=0.17, top=0.92, hspace=0.75)
+    fig.savefig(FIG / name, dpi=220, facecolor="white")
+    plt.close(fig)
+    print("wrote", FIG / name)
+
+
+def mock_fig(job="e708fe7e29a94336ac3def8c0cd2f7a5", name="deck_mock_traj.png"):
+    """The LR3 demo round-2 'best' (mock backend): straight rays through charged plates."""
+    fig, ax = plt.subplots(figsize=(4.56, 1.75))
+    panel(ax, job, "", INK)
+    ax.set_xlim(-3, 425)
+    ax.set_xlabel("distance from tip z (mm)", fontsize=11)
+    ax.set_ylabel("r (mm)", fontsize=11)
+    ax.tick_params(labelsize=10)
+    ax.annotate("straight lines, as if the\nplates had no voltage", xy=(300, 5.2), xytext=(185, 17), fontsize=11,
+                color=INK, arrowprops={"arrowstyle": "->", "color": INK, "lw": 1})
+    fig.subplots_adjust(left=0.13, right=0.98, bottom=0.27, top=0.97)
+    fig.savefig(FIG / name, dpi=220, facecolor="white")
+    plt.close(fig)
+    print("wrote", FIG / name)
+
+
+if __name__ == "__main__":
+    figure("deck_traj_run5a.png",
+           [("6c246a3ba7624379b6eb1c47f2ad1c84", "Optimizer alone: 0.457°", BLUE),
+            ("ccf40f76b7e74e449f133ed8e6e1907e", "Agentic loop: 0.151°", ORANGE)], (4.7, 3.6), 425)
+    figure("deck_traj_run5b.png",
+           [("2b559c41d11a41909cbefca4e19fd317", "Baseline only: 14.5°", BLUE),
+            ("bdffd6d340d344c9bca0bea8b81f13c7", "Agentic loop: 0.259°", ORANGE)], (4.7, 3.6), 150)
+    figure("deck_traj_run7.png",
+           [("5c41409ab0874a4f938e6fe728fc20bd", "Optimizer only: 0.291°", BLUE),
+            ("f42d7e3a0d2d46c480402aa1b230039b", "Agentic loop, run A: 0.132°", ORANGE),
+            ("fb77175212aa40a8adc8bd78e258b586", "Agentic loop, run B (repeat): 0.276°", ORANGE)], (9.1, 3.75), 425)
+    checker_fig()
+    mock_fig()
