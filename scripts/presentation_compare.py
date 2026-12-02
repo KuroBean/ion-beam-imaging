@@ -32,11 +32,12 @@ REPO = Path(__file__).resolve().parent.parent
 
 # --------------------------------------------------------------------------- style (edit freely)
 STYLE = {
-    "font": ["Arial", "DejaVu Sans"],      # first installed one is used
+    "font": ["Arial", "DejaVu Sans"],     # Proxima Nova is not installed on this VM      # first installed one is used
     "title_size": 18, "subtitle_size": 12, "label_size": 14, "tick_size": 12, "legend_size": 12, "value_size": 12,
     "label_min_ratio": 1.28,               # end-of-line value labels: min spacing (log scale)
-    "colors": {"B0": "#2a78d6", "agent": "#eb6834", "agent_pc": "#1baf7a"},
-    "ink": "#202124", "muted": "#6b6b6b", "grid": "#e1e0d9", "background": "#ffffff",
+    "colors": {"B0": "#3A6EA5", "agent": "#E07B39", "agent_pc": "#E07B39"},   # blue = baseline, orange = agent highlight
+    "linestyles": {"B0": "-", "agent": "-", "agent_pc": (0, (4, 2.5))},  # run 7 repeat: dashed orange
+    "ink": "#202729", "muted": "#666666", "grid": "#e1e0d9", "background": "#ffffff",
     "line_width": 2.8,
     "show_points": True,                   # faint dots: every feasible solve
     "point_alpha": 0.18, "point_size": 10,
@@ -53,19 +54,20 @@ RUNS = [
     {"key": "run5a", "title": "Run 5a: configuration 3, no mesh",
      "subtitle": "500 solves each; agent saw the B0 results", "overrides": "config/exp_c3_nomesh_eta85.yaml",
      "b0": "b0-c3_asbuilt_einzel_nomesh-2d-run5",
-     "agents": [("run-5-c3-nomesh-eta85", "agent", "agent")]},
+     "agents": [("run-5-c3-nomesh-eta85", "agent loop", "agent")]},
     {"key": "run5b", "title": "Run 5b: configuration 1, no mesh",
      "subtitle": "500 solves each; agent saw the B0 results", "overrides": "config/exp_c1_nomesh_eta85.yaml",
      "b0": "b0-c1_asbuilt_einzel_nomesh-2d-run5b",
-     "agents": [("run-5b-c1-nomesh-eta85", "agent", "agent")]},
+     "agents": [("run-5b-c1-nomesh-eta85", "agent loop", "agent")]},
     {"key": "run7", "title": "Run 7: configuration 3, 10 LV channels",
      "subtitle": "500 solves each; agents cold-started (no B0 results), run twice",
      "overrides": "config/exp_c3_nomesh_lv10.yaml",
      "b0": "b0-c3_asbuilt_allplates_nomesh_lv10-2d-run7",
-     "agents": [("run-7-c3-nomesh-lv10-cold", "agent (AWS)", "agent"),
-                ("run-7pc-c3-nomesh-lv10-cold", "agent (lab PC)", "agent_pc")]},
+     "agents": [("run-7-c3-nomesh-lv10-cold", "agent loop, run A", "agent"),
+                ("run-7pc-c3-nomesh-lv10-cold", "agent loop, run B (repeat)", "agent_pc")]},
 ]
 B0_LABEL = "optimizer alone (B0)"
+DECK = REPO / "writings and reports" / "final_presentation" / "figs"
 # legend of the bar chart: one entry per color
 SUMMARY_LEGEND = {"B0": B0_LABEL, "agent": "agent", "agent_pc": "agent, run 7 repeat (lab PC)"}
 OUT_DIR = REPO / "results" / "comparison_plots"
@@ -148,7 +150,8 @@ def draw_run(ax, run: dict, legend: bool = True, ylabel: bool = True):
         x, y = map(list, zip(*pts))
         x.append(a["solves"][-1]["n"])
         y.append(y[-1])
-        ax.step(x, y, where="post", color=col, lw=STYLE["line_width"], label=a["label"], zorder=3)
+        ax.step(x, y, where="post", color=col, lw=STYLE["line_width"], label=a["label"], zorder=3,
+                ls=STYLE["linestyles"].get(a["color"], "-"))
         finals.append((x[-1], y[-1], col))
     b0 = run["arms"][0]["final"]
     x_end = max(a["solves"][-1]["n"] for a in run["arms"])
@@ -161,15 +164,15 @@ def draw_run(ax, run: dict, legend: bool = True, ylabel: bool = True):
         ys[i] = max(ys[i], ys[i - 1] * STYLE["label_min_ratio"])
     shift = 1.0                                               # lowest label stays on its line
     for (x, y, col), yl in zip(finals, ys):
-        ax.annotate(f"{y:.3f}°", (x, y), xytext=(x + 0.02 * x_end, yl * shift), textcoords="data", va="center",
+        ax.annotate(f"{y:.3g}°", (x, y), xytext=(x + 0.02 * x_end, yl * shift), textcoords="data", va="center",
                     fontsize=STYLE["value_size"], color=col, fontweight="bold",
                     bbox={"boxstyle": "round,pad=0.15", "fc": STYLE["background"], "ec": "none"})
     curves = [b["score"] for a in run["arms"] for b in a["curve"] if b is not None]
     ax.set_ylim(min(curves) / 1.35, max(curves) * 1.35)
     ax.set_xlim(0, x_end * 1.15)
-    ax.set_xlabel("solve #")
+    ax.set_xlabel("COMSOL simulations run so far")
     if ylabel:
-        ax.set_ylabel(f"best worst-case dθ so far\n(feasible, η ≥ {run['eta_min']:g})")
+        ax.set_ylabel(f"best angular resolution δθ so far\n(collecting η ≥ {run['eta_min']:g}; lower is better)")
     if legend:
         ax.legend(loc="upper right")
 
@@ -236,6 +239,30 @@ def summary(runs: list[dict]) -> list[Path]:
     return save(fig, "final_best_summary")
 
 
+def deck(runs: list[dict]) -> list[Path]:
+    """Figures for the final presentation: no figure titles (the slide has one), sized for a slide."""
+    DECK.mkdir(parents=True, exist_ok=True)
+    out = []
+    by = {r["key"]: r for r in runs}
+    fig, axs = plt.subplots(1, 2, figsize=(10, 4.4))
+    for i, (ax, k, t) in enumerate(zip(axs, ["run5a", "run5b"], ["Run 5a (configuration 3)", "Run 5b (configuration 1)"])):
+        draw_run(ax, by[k], legend=i == 0, ylabel=i == 0)
+        ax.set_title(t, loc="left", fontsize=STYLE["label_size"], color=STYLE["ink"], pad=8)
+    fig.subplots_adjust(left=0.11, right=0.97, bottom=0.14, top=0.9, wspace=0.2)
+    p = DECK / "deck_run5.png"
+    fig.savefig(p, dpi=STYLE["dpi"], facecolor=STYLE["background"])
+    out.append(p)
+    plt.close(fig)
+    fig, ax = plt.subplots(figsize=(6.2, 4.3))
+    draw_run(ax, by["run7"])
+    fig.subplots_adjust(left=0.18, right=0.96, bottom=0.14, top=0.97)
+    p = DECK / "deck_run7.png"
+    fig.savefig(p, dpi=STYLE["dpi"], facecolor=STYLE["background"])
+    out.append(p)
+    plt.close(fig)
+    return out
+
+
 def write_csv(runs: list[dict]) -> Path:
     p = OUT_DIR / "summary.csv"
     with p.open("w", newline="", encoding="utf-8") as fh:
@@ -257,7 +284,7 @@ def main() -> int:
     apply_rc()
     con = sqlite3.connect(f"file:{(REPO / 'results' / 'runlog.sqlite').as_posix()}?mode=ro", uri=True)
     runs = [load_run(con, r) for r in RUNS]
-    written = [p for r in runs for p in single(r)] + row(runs) + summary(runs) + [write_csv(runs)]
+    written = [p for r in runs for p in single(r)] + row(runs) + summary(runs) + deck(runs) + [write_csv(runs)]
     (OUT_DIR / "README.md").write_text(README, encoding="utf-8")
     written.append(OUT_DIR / "README.md")
     for p in written:
