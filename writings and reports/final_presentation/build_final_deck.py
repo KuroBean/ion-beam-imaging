@@ -724,23 +724,33 @@ if not SAMPLE:
               "Run A removed all but E1 and E2 and moved E2 back: a short lens that lets the beam spread to fill the detector, so each angle gets more room.",
               "Run B settled early on a design that keeps all nine plates, and later rounds that removed plates did worse, so it never found run A's design."])
 
-    # 23 Conclusion
+    # 23 Conclusion: ends on the talk's message (author's practice-run wording)
     s = new_slide()
-    title(s, "Conclusion")
-    cw = 2.88
-    card(s, 0.44, 1.35, cw, 1.9, "Change the structure",
-         ["Removing plates beat tuning a fixed stack", "2.2x to 56x finer δθ than B0, η ≥ 0.85"], fill=PALE)
-    card(s, 0.44 + cw + 0.24, 1.35, cw, 1.9, "Check between agents",
-         ["Validator and checker block bad plans and false passes", "Critic catches the rest; catches become rules"])
-    card(s, 0.44 + 2 * (cw + 0.24), 1.35, cw, 1.9, "Next",
-         ["Repeat runs: the loop varies", "Re-score finalists in 3D", "Build and image the real beam"])
-    text(s, 0.44, 3.55, 9.12, 0.6, [[("An agent loop that changes the structure, with code checks around it, "
-                                     "found better ion optics than the optimizer alone for about $4 per run.",
-                                     {"bold": True})]], size=16)
+    title(s, "Conclusion: the best of both worlds")
+    cw, gap, y, h = 2.72, 0.48, 1.4, 1.75
+    xs = [0.44 + k * (cw + gap) for k in range(3)]
+    card(s, xs[0], y, cw, h, "LLM agents", ["Make the discrete design choices", "Physical reasoning gives good starting points"],
+         fill=PALE)
+    text(s, xs[0] + cw, y + h / 2 - 0.25, gap, 0.5, [[("+", {"size": 28, "bold": True, "color": DKGREEN})]],
+         align=PP_ALIGN.CENTER, anchor=MSO_ANCHOR.MIDDLE, kind="label")
+    card(s, xs[1], y, cw, h, "Bayesian optimizer", ["Tunes the continuous knobs", "Improves on the agents' starting points"],
+         outline=BLUE, fill=PALEBLUE)
+    arrow(s, xs[1] + cw + 0.06, y + h / 2, xs[2] - 0.06, y + h / 2, width=1.75)
+    card(s, xs[2], y, cw, h, "Best beam image", ["2.2x to 56x finer δθ than B0 at η ≥ 0.85",
+                                                 "Beat B0's final best within 15 to 93 of 500 simulations"],
+         outline=ORANGE, head_color=ORANGE)
+    text(s, 0.44, 3.4, 9.12, 0.3, ["Still stochastic: two identical run 7 loops reached 0.132° and 0.276°."], size=14,
+         color=GRAY)
+    box(s, 0.44, 3.95, 9.12, 0.95, outline=GREEN, fill=PALE, width=1.5)
+    text(s, 0.64, 3.95, 8.72, 0.95, [[("Agents + optimizer: better designs, found faster, than the optimizer alone.",
+                                      {"bold": True})]], size=20, color=DKGREEN, align=PP_ALIGN.CENTER,
+         anchor=MSO_ANCHOR.MIDDLE)
+    source(s, "Runs 5a, 5b, 7 (run A); 2D model. Next: repeat runs for a success rate, 3D check, image the real beam.")
     notes(s, ["Timing: 30 s",
-              "In every run the agent's best design removed plates the optimizer had to keep: 2.2x to 56x finer delta-theta at the same eta and budget.",
-              "The agents work because they are not trusted alone: code checks catch bad plans and scores, the critic catches the rest, and its catches become rules.",
-              "Limits and next steps: the loop varies run to run, and scores are 2D only, so repeat runs and a 3D check come next, then imaging the real beam."])
+              "So what did we accomplish? We brought together the best of both worlds: the LLM agents and the Bayesian optimizer.",
+              "The agents decide the discrete design choices and use physical reasoning to give the optimizer good starting points; the optimizer improves on them, giving the design with the best beam image.",
+              "There is still some stochasticity in the LLMs' behavior, but the loop optimizes better and faster than the optimizer by itself.",
+              "If asked: in runs 5a, 5b and 7 run A the agent passed B0's final best after 15, 55 and 93 of 500 simulations. Next steps are repeat runs, a 3D check and imaging the real beam."])
 
     # 24 Acknowledgments
     s = new_slide()
