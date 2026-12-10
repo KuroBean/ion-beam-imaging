@@ -33,8 +33,8 @@ repository root (the locations are set in `config/paths.yaml`). Everything else 
 | `results/runlog.sqlite` | ~20 MB | Run log: every job, its metrics, the studies. The planner's B0 table and `ionopt report` / `trace` read it. Without it, history starts empty (rerun `baseline-b0`). |
 | `results/optuna.sqlite` | ~5 MB | Optimizer studies (needed to resume or extend a study). Copy together with `runlog.sqlite`. |
 | `results/variants/` | ~55 MB per variant | Model variants built by the editor (each has its own `model.mph`). Needed by any configuration with a `variant_id`, e.g. `v-demo-1-r01-e0` and `v-run-2-high-collection-r06-e1` in `config/b0_configs.yaml`. |
-| `results/runs/` | small | Agent run folders (prompts, responses, trace). Only to look at or resume old runs (`ionopt trace`, `agent-resume`, `scripts/agent_run_report.py`). |
-| `results/<job_id>/` | large in total | Raw exports and plots per job. Only to look at old jobs' plots or `recheck` them; new runs don't need them. |
+| `results/runs/` | small (+ job folders) | Agent run folders (prompts, responses, trace). Only to look at or resume old runs (`ionopt trace`, `agent-resume`, `scripts/agent_run_report.py`). |
+| job folders: `results/runs/<run>/jobs/<job_id>/`, `results/studies/<study>/jobs/<job_id>/`, `results/misc/jobs/<job_id>/` | large in total | Raw exports and plots per job, grouped by the agent run / study they belong to (`ionopt.paths`). Only to look at old jobs' plots or `recheck` them; new runs don't need them. Older copies with flat `results/<job_id>/` folders still work; `python scripts/reorganize_results.py` groups them (dry run first, `--apply`, `--undo`). |
 
 Not copied: `.venv/` (recreate it, see above), `queue/` (transient job queue, empty between runs),
 `logs/mesh_stats_3d.npz` (regenerable). COMSOL 5.5 and its license are installed separately, at
@@ -71,8 +71,13 @@ Example on the mock backend:
 ionopt optimize --config example_einzel --budget 30 --overrides config/dev_overrides.yaml
 ```
 
-Results go to `results/<job_id>/` (raw exports, `ions_derived.csv`, `metrics.json`,
-`plots/`), the run log to `results/runlog.sqlite`.
+Results go to one folder per job (raw exports, `ions_derived.csv`, `metrics.json`, `plots/`), grouped by run or
+study: `results/runs/<run>/jobs/`, `results/studies/<study>/jobs/`, else `results/misc/jobs/` (see `ionopt.paths`;
+code looks job folders up with `paths.job_dir`). The run log is `results/runlog.sqlite`.
+
+To bring runs from another machine, copy its whole `results/` folder somewhere outside this `results/` and merge the
+chosen studies / agent runs (rows and job folders) with `python scripts/import_run.py --src <copy> --study <b0 study>
+--run <agent run> [--rename OLD=NEW]` (dry run; add `--apply`). `--rename` is for a run id that already exists here.
 
 ## Running the agent loop (Phase 2)
 

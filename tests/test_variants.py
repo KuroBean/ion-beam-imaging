@@ -4,6 +4,7 @@ import json
 
 import pytest
 
+from ionopt import paths
 from ionopt import units
 from ionopt.backends.mock import MockBackend
 from ionopt.config import ConfigError, ConfigurationDef
@@ -92,12 +93,12 @@ def test_optimize_a_variant_on_the_mock(vcfg, vid, settings):
     conf = ConfigurationDef(config_id=vid, cfg=1, wiring=WIRING, variant_id=vid, variant_settings=settings)
     res = optimize(vcfg, "ignored", budget=4, backend=MockBackend(vcfg), study_id=f"s-{vid}", conf=conf)
     assert res.n_trials == 4 and res.n_failed == 0
-    job = json.loads((vcfg.path("results_dir") / res.best_job_id / "job.json").read_text())
+    job = json.loads((paths.job_dir(vcfg, res.best_job_id) / "job.json").read_text())
     assert job["variant_id"] == vid
     if vid == "v-wide-mesh":
         assert 10 * MM <= res.best_positions["mesh_open_diameter"] <= 40 * MM
     else:
-        m = json.loads((vcfg.path("results_dir") / res.best_job_id / "metrics.json").read_text())
+        m = json.loads((paths.job_dir(vcfg, res.best_job_id) / "metrics.json").read_text())
         assert m["requirements"]["mesh_open_fraction"] == 1.0
         assert m["fate_counts"].get("mesh_frame", 0) == 0
 
@@ -118,7 +119,7 @@ def test_mesh_removed_after_a_wide_mesh(vcfg):
     c = vcfg.with_overrides(["optimizer.write_plots=true"])
     res = optimize(c, "ignored", budget=3, backend=MockBackend(c), study_id="s-wn", conf=conf)
     assert res.n_failed == 0
-    d = c.path("results_dir") / res.best_job_id
+    d = paths.job_dir(c, res.best_job_id)
     assert res.best_positions["mesh_open_diameter"] == pytest.approx(11 * MM)   # never sampled
     geom = json.loads((d / "geometry.json").read_text())
     assert geom["mesh_present"] is False and not mesh_present(geom)

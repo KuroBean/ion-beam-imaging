@@ -3,8 +3,8 @@
 For each configuration in config/b0_configs.yaml (or the subset given), one 2D optimization study
 with the same budget (optimize.optimize). Studies resume from the Optuna storage, so an
 interrupted baseline can simply be started again. Afterwards:
-  * results/report_<study_id>.html for every study (summary figure per trial + score history),
-  * results/b0_<tag>.json and results/report_b0_<tag>.html comparing the configurations.
+  * results/studies/<study_id>/report_<study_id>.html for every study (summary figure per trial + score history),
+  * results/studies/b0_<tag>.json and results/studies/report_b0_<tag>.html comparing the configurations.
 
 Promotion (plan 9.10) reruns the top-k feasible 2D results of a study in 3D with the same
 parameters; it is off unless asked for (3D is impractical on the current machine).
@@ -16,6 +16,7 @@ import math
 import time
 from pathlib import Path
 
+from . import paths
 from .config import Config
 from .optimize import StudyResult, optimize
 
@@ -28,13 +29,14 @@ def _study_dirs(cfg: Config, study_id: str) -> list[Path]:
 def study_report(cfg: Config, study_id: str) -> Path | None:
     from .report import build_report, study_history
 
-    res = cfg.path("results_dir")
     dirs = _study_dirs(cfg, study_id)
     if not dirs:
         return None
     dirs.sort(key=lambda d: _rank_key(d))
-    hist = study_history(cfg, dirs, res / f"report_{study_id}_history.png", study_id)
-    return build_report(cfg, dirs, res / f"report_{study_id}.html", title=f"Study {study_id}",
+    out = paths.study_report_dir(cfg, study_id)
+    out.mkdir(parents=True, exist_ok=True)
+    hist = study_history(cfg, dirs, out / f"report_{study_id}_history.png", study_id)
+    return build_report(cfg, dirs, out / f"report_{study_id}.html", title=f"Study {study_id}",
                         subtitle="Sorted: feasible runs first, then by score.", history_png=hist)
 
 
@@ -47,7 +49,7 @@ def _rank_key(d: Path):
 def _best_metrics(cfg: Config, job_id: str | None) -> dict:
     if not job_id:
         return {}
-    f = cfg.path("results_dir") / job_id / "metrics.json"
+    f = paths.job_dir(cfg, job_id) / "metrics.json"
     return json.loads(f.read_text(encoding="utf-8")) if f.is_file() else {}
 
 
@@ -59,7 +61,8 @@ def _overview_html(rows: list[dict]) -> str:
         return "–" if v is None else format(v, fmt)
 
     def link_open(r):  # kept out of the f-string: nested quotes/backslashes need Python 3.12+
-        return f'<a href="{html.escape(Path(r["report"]).name)}">' if r.get("report") else ""
+        rep = Path(r["report"]) if r.get("report") else None   # the page sits in studies/, the study's in studies/<id>/
+        return f'<a href="{html.escape(rep.parent.name + "/" + rep.name)}">' if rep else ""
 
     body = "".join(
         f"<tr><td>{link_open(r)}"
@@ -115,9 +118,10 @@ def run_baseline(cfg: Config, config_ids: list[str] | None = None, budget: int |
         if own_backend and hasattr(backend, "close"):
             backend.close()
     out = {"tag": tag, "budget": budget or cfg.optimizer.default_budget, "studies": rows}
-    res = cfg.path("results_dir")
+    res = cfg.path("results_dir") / "studies"
+    res.mkdir(parents=True, exist_ok=True)
     (res / f"b0_{tag}.json").write_text(json.dumps(out, indent=1, default=str), encoding="utf-8")
-    best_dirs = [res / r["best_job_id"] for r in rows if r["best_job_id"]]
+    best_dirs = [paths.job_dir(cfg, r["best_job_id"]) for r in rows if r["best_job_id"]]
     from .report import build_report
     best_dirs.sort(key=_rank_key)
     build_report(cfg, best_dirs, res / f"report_b0_{tag}.html", title=f"Baseline B0 ({tag})",

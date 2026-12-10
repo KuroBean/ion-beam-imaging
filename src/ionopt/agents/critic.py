@@ -9,6 +9,7 @@ from __future__ import annotations
 import shutil
 
 from .llm import LLMError
+from .. import paths
 from .roles import LoopContext, call_dir, record_call, template
 from .schemas import CriticVerdict
 from .state import LoopState, RoundRecord
@@ -18,7 +19,7 @@ from .summaries import critic_context, evidence_files, load_metrics
 def review(ctx: LoopContext, state: LoopState, cur: RoundRecord) -> tuple[CriticVerdict, str]:
     system, t_hash = template(ctx, "critic")
     call_id, cdir = call_dir(ctx, state.run_id, cur.round, "critic")
-    job_dir = ctx.cfg.path("results_dir") / cur.best_job_id
+    job_dir = paths.job_dir(ctx.cfg, cur.best_job_id)
     ev = cdir / "evidence"
     ev.mkdir(parents=True, exist_ok=True)
     names = []

@@ -2,7 +2,7 @@
 
 Run from the repo root with the project venv:
     .venv/Scripts/python.exe <this file> "writings and reports/lab4_figs"
-Needs the job folders results/<job_id>/ (traj.csv, ions_launch.csv, geometry.json, metrics.json, ions_derived.csv).
+Needs the job folders (found through ionopt.paths.job_dir, either results layout) (traj.csv, ions_launch.csv, geometry.json, metrics.json, ions_derived.csv).
 """
 import sys
 from pathlib import Path
@@ -15,7 +15,7 @@ import pandas as pd
 from matplotlib.colors import Normalize
 
 sys.path.insert(0, "src")
-from ionopt import plots as P, units  # noqa: E402
+from ionopt import paths, plots as P, units  # noqa: E402
 from ionopt.config import load_config  # noqa: E402
 from ionopt.results import load_job  # noqa: E402
 from ionopt.utils import read_json  # noqa: E402
@@ -39,7 +39,7 @@ def save(fig, name):
 
 
 def trajectories(job_id, name):
-    d = Path("results") / job_id
+    d = paths.job_dir(cfg, job_id)
     job, geom = load_job(d), read_json(d / "geometry.json")
     ions = pd.read_csv(d / "ions_launch.csv")
     tr = pd.read_csv(d / "traj.csv").merge(ions[["ion_id", "theta_deg"]], on="ion_id")
@@ -60,7 +60,7 @@ def trajectories(job_id, name):
 
 
 def r_theta(job_id, name):
-    mp = read_json(Path("results") / job_id / "metrics.json")["mapping"]
+    mp = read_json(paths.job_dir(cfg, job_id) / "metrics.json")["mapping"]
     th = np.array(mp["theta_deg"])
     r = np.array([np.nan if v is None else v for v in mp["r_mm"]])
     se = np.array([np.nan if v is None else v for v in mp["sigma_E_mm"]])
@@ -84,7 +84,7 @@ def r_theta(job_id, name):
 
 
 def landing(job_id, name):
-    dv = pd.read_csv(Path("results") / job_id / "ions_derived.csv")
+    dv = pd.read_csv(paths.job_dir(cfg, job_id) / "ions_derived.csv")
     ra = P._r_active_mm(cfg)
     on = dv[dv["fate"].isin(["mcp_active", "mcp_outside"])]
     fig, ax = plt.subplots(figsize=FIGSIZE)

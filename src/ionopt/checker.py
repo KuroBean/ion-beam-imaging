@@ -426,9 +426,10 @@ def _finish(d: Path, m: Metrics, dv: pd.DataFrame | None, write: bool) -> Metric
 
 def recheck(results_dir: Path | str, cfg: Config, job_ids: list[str] | None = None) -> list[Metrics]:
     """Recompute metrics for stored runs with the current spec (no simulation)."""
+    from . import paths
     root = Path(results_dir)
-    dirs = [root / j for j in job_ids] if job_ids else sorted(p for p in root.iterdir()
-                                                              if (p / FILES["job"]).is_file())
+    dirs = [paths.job_dir(root, j) for j in job_ids] if job_ids else sorted(
+        p for p in paths.iter_job_dirs(root) if (p / FILES["job"]).is_file())
     return [check(p, cfg) for p in dirs]
 
 

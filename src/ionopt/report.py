@@ -5,8 +5,8 @@ Each row: the run's summary figure (plots/summary.png, made if missing), the hea
 flags. Click a column header to sort. For an optimization study the page also shows the score and
 transmission per trial (plots/history.png in the study's report folder).
 
-The page links to the figures by relative path, so it lives in results/ next to the run folders
-and can be opened straight from disk.
+The page links to the figures by relative path (ionopt.paths.rel), so it can live anywhere under results/
+and be opened straight from disk.
 """
 from __future__ import annotations
 
@@ -15,6 +15,7 @@ import json
 import math
 from pathlib import Path
 
+from . import paths
 from .config import Config
 from .schemas import FILES
 from .utils import read_json
@@ -56,7 +57,7 @@ def _fmt(v, f="{:.3g}"):
 def collect_runs(results_dir: Path, study: str | None = None, purpose: str | None = None,
                  last: int | None = None) -> list[Path]:
     """Result folders with metrics.json, newest first, optionally filtered by tags."""
-    dirs = [d for d in Path(results_dir).iterdir() if d.is_dir() and (d / FILES["metrics"]).is_file()
+    dirs = [d for d in paths.iter_job_dirs(results_dir) if (d / FILES["metrics"]).is_file()
             and (d / FILES["job"]).is_file()]
     dirs.sort(key=lambda d: (d / FILES["metrics"]).stat().st_mtime, reverse=True)
     out = []
@@ -72,7 +73,7 @@ def collect_runs(results_dir: Path, study: str | None = None, purpose: str | Non
     return out
 
 
-def _row(d: Path, cfg: Config, make_missing: bool) -> str:
+def _row(d: Path, cfg: Config, make_missing: bool, base: Path) -> str:
     from .plots import make_plots
 
     job = json.loads((d / FILES["job"]).read_text(encoding="utf-8"))
@@ -88,7 +89,7 @@ def _row(d: Path, cfg: Config, make_missing: bool) -> str:
     mp = m.get("mapping") or {}
     sp = m.get("spot") or {}
     tags = job.get("tags") or {}
-    rel = f"{d.name}/plots/summary.png"
+    rel = paths.rel(summary, base)
     img = f'<a href="{rel}"><img class="thumb" src="{rel}" loading="lazy"></a>' if summary.is_file() else "no figure"
     cells = [f"<td>{img}</td>"]
 
@@ -127,10 +128,10 @@ def build_report(cfg: Config, dirs: list[Path], out_html: Path, title: str, subt
     head = ["", "run", "MCP", "collected", "score (worst dθ)", "monotonic", "spot rms", "voltages (V) and wiring",
             "positions (mm)", "status"]
     th = "".join(f'<th data-k="{i}">{h}</th>' if h else "<th></th>" for i, h in enumerate(head))
-    rows = "\n".join(_row(d, cfg, make_missing) for d in dirs)
+    rows = "\n".join(_row(d, cfg, make_missing, out_html.parent) for d in dirs)
     hist = ""
     if history_png is not None and history_png.is_file():
-        rel = history_png.relative_to(out_html.parent).as_posix()
+        rel = paths.rel(history_png, out_html.parent)
         hist = f'<img class="history" src="{rel}">'
     page = (f"<!doctype html><html><head><meta charset='utf-8'><meta name='viewport' content='width=device-width'>"
             f"<title>{html.escape(title)}</title>{CSS}</head><body><h1>{html.escape(title)}</h1>"

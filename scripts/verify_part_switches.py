@@ -22,7 +22,7 @@ import pandas as pd
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from ionopt import units  # noqa: E402
+from ionopt import paths, units  # noqa: E402
 from ionopt.backends import make_backend  # noqa: E402
 from ionopt.checker import check  # noqa: E402
 from ionopt.config import load_config  # noqa: E402
@@ -55,7 +55,7 @@ def main() -> int:
     cfg = load_config(ROOT / "config", [f"paths.models.2d={a.model}", "backend.backend=comsol",
                                         "constraints.electrical.max_field_kV_per_mm=null"], a.overrides)
     rd = cfg.path("results_dir")
-    base = JobSpec.model_validate_json((rd / a.job_id / FILES["job"]).read_text(encoding="utf-8"))
+    base = JobSpec.model_validate_json((paths.job_dir(rd, a.job_id) / FILES["job"]).read_text(encoding="utf-8"))
     tags = {**base.tags, "purpose": "verify_part_switches", "model": a.model}
 
     def variant(removed=(), moved=None):
@@ -82,7 +82,7 @@ def main() -> int:
                            flags=m.flags, boxes=json.loads((Path(res.result_dir) / FILES["geometry"]).read_text())
                            ["model_boxes"])
                 if name != "switched":
-                    row["vs_stored"] = compare(rd / a.job_id, Path(res.result_dir))
+                    row["vs_stored"] = compare(paths.job_dir(rd, a.job_id), Path(res.result_dir))
             out["runs"].append(row)
             print(json.dumps({k: v for k, v in row.items() if k != "boxes"}, indent=1, default=str), flush=True)
     finally:

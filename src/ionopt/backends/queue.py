@@ -4,6 +4,7 @@ from __future__ import annotations
 import time
 from pathlib import Path
 
+from .. import paths
 from ..config import Config
 from ..results import prepare_job_dir, read_bundle, write_status_meta
 from ..schemas import JobSpec, ResultBundle
@@ -20,7 +21,7 @@ class QueueBackend:
         self.poll = poll_interval_s if poll_interval_s is not None else cfg.backend.poll_interval_s
 
     def submit(self, job: JobSpec) -> str:
-        d = prepare_job_dir(job, self.cfg, self.results_dir / job.job_id)
+        d = prepare_job_dir(job, self.cfg, paths.new_job_dir(self.results_dir, job.job_id, job.tags))
         self.transport.put_job(job.job_id, d)
         return job.job_id
 
@@ -29,7 +30,7 @@ class QueueBackend:
         return "failed" if s == "unknown" else s
 
     def fetch(self, job_id: str) -> ResultBundle:
-        dest = self.results_dir / job_id
+        dest = paths.job_dir(self.results_dir, job_id)
         self.transport.get_results(job_id, dest)
         return read_bundle(dest)
 
@@ -46,7 +47,7 @@ class QueueBackend:
         s = self.wait(job.job_id, timeout_s if timeout_s is not None else self.cfg.backend.job_timeout_s)
         if s in ("done", "failed"):
             return self.fetch(job.job_id)
-        d = self.results_dir / job.job_id
+        d = paths.job_dir(self.results_dir, job.job_id)
         msg = "job vanished from the queue" if s == "unknown" else f"no result after waiting (queue state: {s})"
         write_status_meta(job, d, "timeout" if s != "unknown" else "failed", msg, self.name)
         return read_bundle(d)

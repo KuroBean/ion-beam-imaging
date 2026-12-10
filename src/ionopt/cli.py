@@ -7,6 +7,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import paths
 from .config import Config, ConfigError, load_config
 
 
@@ -111,7 +112,7 @@ def cmd_check(a) -> int:
     cfg = _load(a)
     rc = 0
     for jid in a.job_ids:
-        rc |= _ingest(cfg, cfg.path("results_dir") / jid, not a.no_plots)
+        rc |= _ingest(cfg, paths.job_dir(cfg, jid), not a.no_plots)
     return rc
 
 
@@ -222,8 +223,10 @@ def cmd_report(a) -> int:
         print("no checked runs match", file=sys.stderr)
         return 1
     name = a.out or (f"report_{a.study}" if a.study else f"report_{a.purpose}" if a.purpose else "report_latest")
-    out = res / f"{name}.html"
-    hist = study_history(cfg, dirs, res / f"{name}_history.png", a.study) if a.study else None
+    where = paths.study_report_dir(cfg, a.study) if a.study and not a.out else res / "misc"
+    where.mkdir(parents=True, exist_ok=True)
+    out = where / f"{name}.html"
+    hist = study_history(cfg, dirs, where / f"{name}_history.png", a.study) if a.study else None
     if a.sort == "score":
         dirs.sort(key=lambda d: _score_key(d))
     build_report(cfg, dirs, out, title=a.study or a.purpose or "Latest runs", history_png=hist)
@@ -341,7 +344,7 @@ def _args_report(p):
     p.add_argument("--purpose", default=None, help="only runs with this purpose tag (e.g. optimize, fidelity_check)")
     p.add_argument("--last", type=int, default=None, help="at most this many runs, newest first")
     p.add_argument("--sort", choices=["time", "score"], default="time", help="initial row order")
-    p.add_argument("--out", default=None, help="page name in results/ (default report_<study|purpose|latest>)")
+    p.add_argument("--out", default=None, help="page name in results/misc/ (default report_<study> next to the study, else results/misc/report_<purpose|latest>)")
 
 
 def _args_worker(p):
@@ -361,7 +364,7 @@ COMMANDS = {
     "baseline-b0": (cmd_baseline_b0, "baseline B0: one 2D study per configuration in b0_configs.yaml", _args_baseline),
     "promote": (cmd_promote, "rerun the top 2D results of a study in 3D", _args_promote),
     "fidelity-check": (cmd_fidelity_check, "2D vs 3D on identical settings (task 10)", _args_fidelity),
-    "report": (cmd_report, "HTML index of runs with summary figures (results/report_*.html)", _args_report),
+    "report": (cmd_report, "HTML index of runs with summary figures (results/studies/<study>/, results/misc/)", _args_report),
     "agent-run": (_agents("agent_run"), "Phase 2: run the planner/critic agent loop", _agent_args("agent_run")),
     "agent-plan": (_agents("agent_plan"), "Phase 2: one planner call on the run log (no solves)",
                    _agent_args("agent_plan")),

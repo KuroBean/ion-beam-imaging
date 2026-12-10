@@ -3,6 +3,7 @@
 import json
 
 from conftest import CONFIG_DIR
+from ionopt import paths
 from ionopt.agents.config import load_agents_config
 from ionopt.agents.editor import SCRIPT, Editor, static_problems
 from ionopt.agents.graph import LoopRun, new_state
@@ -103,7 +104,7 @@ def test_loop_edit_approve_and_optimize_the_variant(cfg_tmp):
     vid = s.history[0].proposal.configuration.variant_id
     assert vid.startswith("v-r1-") and load_variant(cfg_tmp, vid).approved
     assert s.budget.solves_used == 2 + 3 and s.history[0].n_solves == 3
-    best = json.loads((cfg_tmp.path("results_dir") / s.history[0].best_job_id / "job.json").read_text())
+    best = json.loads((paths.job_dir(cfg_tmp, s.history[0].best_job_id) / "job.json").read_text())
     assert best["variant_id"] == vid and 0.010 <= best["positions"]["mesh_open_diameter"] <= 0.040
     # the next planner prompt lists the approved variant and its variable
     assert f"- {vid}:" in ctx.llm.calls[-1]["prompt"] and "mesh_open_diameter_mm [10, 40]" in ctx.llm.calls[-1]["prompt"]
