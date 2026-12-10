@@ -1,0 +1,181 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+% Preamble follows the course IEEE conference template (Overleaf), plus booktabs and url.
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+% Local builds use Tectonic (XeTeX), which has no ptm/pcr Type 1 fonts. TeX Gyre Termes/Cursor have
+% Times/Courier metrics, so page fit matches Overleaf's pdfLaTeX. Ignored under pdfLaTeX.
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+  \setmonofont{texgyrecursor}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]
+\fi
+\def\BibTeX{{\rm B\kern-.05em{\sc i\kern-.025em b}\kern-.08em
+    T\kern-.1667em\lower.7ex\hbox{E}\kern-.125em X}}
+
+\newcommand{\dg}{\ensuremath{^\circ}}
+\newcommand{\dth}{\ensuremath{\delta\theta}}
+
+\begin{document}
+
+\title{Agentic Design of Ion Optics for Imaging Nanopore Ion Beams}
+
+\author{\IEEEauthorblockN{Kensuke Shimojo}
+\IEEEauthorblockA{\textit{AM/ME/CE 295, Fall 2026} \\
+\textit{California Institute of Technology}\\
+Pasadena, CA, USA \\
+kshimojo@caltech.edu}
+}
+
+\maketitle
+
+\begin{abstract}
+Nanopore emitters deliver ions directly into high vacuum, but the angular distribution of the emitted beam has not been measured. Imaging it requires an ion-optical lens stack that maps each emission angle onto a distinct radius of a microchannel plate detector while collecting most of the beam. We built an agentic design loop in which three language-model agents, a planner, a critic and a model editor, choose the discrete structure of the stack (which electrodes are kept, where they sit and how they are wired), while a Bayesian optimizer tunes voltages and positions in COMSOL simulations and a deterministic checker scores every design. At an equal budget of 500 axisymmetric simulations and at least 85 percent collection, the loop found designs with 2.2 to 56 times finer angular resolution than the optimizer alone on a fixed stack, for about five dollars of model calls per run. The main limitation is variance: a repeat of one test only matched the baseline, and all results are two-dimensional. Code: \url{https://github.com/KuroBean/ion-beam-imaging}.
+\end{abstract}
+
+\begin{IEEEkeywords}
+LLM agents, ion optics, nanopore ion source, Bayesian optimization, COMSOL
+\end{IEEEkeywords}
+
+% ======================================================================
+\section{Introduction}
+
+Nanopore ion sources emit desolvated ions from a glass tip with an opening below 100~nm straight into high vacuum~\cite{bush2017nanopore,drachman2024nanopore}. The angular distribution of that beam sets how far a detector can sit from the tip and how densely emitters could be packed, but it has never been measured. We plan to image it on a microchannel plate (MCP, 40~mm active diameter) placed behind the existing lens stack of our chamber: an extractor E1, an Einzel lens E2--E4 and an accelerator E5--E9, all with 5~mm bores~\cite{shimojo2026surf}. The stack must map the emission angle $\theta$ to a landing radius $r$ one to one and collect a fraction $\eta \ge 0.85$ of the emitted ions. The figure of merit is the worst-case angular resolution over the imaged range,
+\begin{equation}
+\dth = \max_\theta \frac{\sigma_\mathrm{MCP}}{|dr/d\theta|}, \quad \sigma_\mathrm{MCP} = 70~\mu\mathrm{m},
+\label{eq:dtheta}
+\end{equation}
+where lower is better. The goal is an agentic system that returns the design with the lowest feasible \dth{} and beats an optimizer alone at an equal simulation budget.
+
+\textit{Related work.} Ion optics are usually designed by hand with field and trajectory solvers such as SIMION~\cite{dahl2000simion} or COMSOL~\cite{comsol55}, with continuous parameters tuned by sweeps or optimizers; Bayesian optimization is now routine for expensive experiments~\cite{shields2021bayesian}. On the agent side, FEABench~\cite{mudur2025feabench} found that language models driving COMSOL fail most often on API calls, which motivates a specialist editor. Language models correct their own reasoning poorly without external feedback~\cite{huang2024selfcorrect} but improve when a critique is grounded in tool output~\cite{gou2024critic}, and multi-agent systems fail most often through weak verification and role confusion~\cite{cemri2025mas}. We therefore separate roles by context and put a deterministic checker under every judgement.
+
+\textit{Why an agent.} The design space has two levels. Inside a fixed structure, about a dozen voltages and positions form a continuous search that Bayesian optimization handles well, so the optimizer is a tool. The structure itself is combinatorial: three chamber configurations, whether each of E2--E9 and two deflector pairs is kept, moved or removed, how the tip and plates share four (or ten) low-voltage supplies, and new parts, such as a wider mesh, that need new geometry. A fixed script cannot enumerate this at 20--40 solves per structure, an optimizer over mixed discrete and continuous variables wastes most solves on unphysical layouts, and a single prompt never sees the simulations. Our Lab Report 3 baseline showed why structure matters: the best fixed-stack design imaged 0--22\dg{} onto only $r < 2$~mm of the 20~mm MCP radius and lost 38\% of the ions on the 5~mm bores, which no voltage setting can fix.
+
+\textit{Contributions.} (1)~A planner--critic--editor loop around deterministic simulation, optimization and scoring tools, in which code, not a language model, controls the budget. (2)~An equal-budget comparison with the optimizer alone in two tests and four runs. (3)~A case where the critic caught a blind spot of the deterministic checker (ghost ions), and the check that now closes it.
+
+% ======================================================================
+\section{System Design}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.78\textwidth,trim=27 35 28 88,clip]{figs/agent_loop.pdf}
+\caption{One round of the agent loop. Green: language-model agents; blue: deterministic tools; white: shared state; dashed: the author's checkpoint. A round is one planner proposal, one validated optimizer study of 20--40 COMSOL simulations, and one critic verdict.}
+\label{fig:arch}
+\end{figure*}
+
+Fig.~\ref{fig:arch} shows the loop. It is a LangGraph~\cite{langgraph} state machine in which plain code decides what runs next, counts COMSOL solves against the budget and enforces stop conditions. Language-model calls go through headless Claude Code~\cite{claudecode} (\texttt{claude -p}, pinned to Claude Opus 5.5) with per-role tool limits and JSON-schema-validated output. COMSOL 5.5~\cite{comsol55} runs through MPh~\cite{mph} on a 2D axisymmetric model generated from Python, the optimizer is Optuna's TPE sampler~\cite{akiba2019optuna,bergstra2011tpe}, and every job is stored in a SQLite run log with its plots. For each part, we give why it is needed and what breaks without it.
+
+\textit{Planner (LLM).} It reads the specification, the design space, a parts inventory and the run history with the critic's verdicts. It proposes the next study (chamber, wiring, removed or moved plates, parameter bounds and a solve budget) with three to four testable claims, or it escalates a specification problem to the author. Without it, the structure stays whatever a human fixed in advance, which is the baseline.
+
+\textit{Constraint validator.} Deterministic checks that every part exists, plates keep at least 2.23~mm gaps, voltages stay within supply limits and a study does not nearly duplicate an earlier one. Without it, impossible or repeated studies waste solves; in Lab Report 3 it blocked a study that overlapped a past one by 80\%.
+
+\textit{Editor (LLM).} When the planner asks for a part that is not yet parameterized, the editor writes a sandboxed script that builds a new model variant, which must reproduce the old model at default settings before the author approves it. It is separate from the planner because it needs the COMSOL API in context, the failure point found by FEABench~\cite{mudur2025feabench}. Without it, the agent can only rearrange existing parts. In Lab Report 3 it parameterized the mesh opening in one 46~s call; the runs below needed no new parts.
+
+\textit{Optimizer and simulator.} TPE tunes the approved voltages and positions; each trial solves the field and traces 26 launch angles from 0 to 50\dg{} in about 30--50~s. Without the optimizer, an agent would have to guess continuous values, which it does poorly.
+
+\textit{Checker.} A deterministic scorer of each simulation. A run is valid if every ion has exactly one fate, landing energies match the potential drop within 2\% or 3~eV and electrode potentials match their assignments. A valid run is feasible if $\eta \ge 0.85$, at least 90\% of MCP ions arrive above $1.6\times10^5$~m/s, $r(\theta)$ is strictly increasing over the main image, and stray (ghost) ions carry at most 1\% of the weight. The score is \eqref{eq:dtheta}. Each run stores the hash of the specification, and a recheck command rescores old runs when the specification changes. Without the checker, the system would rest on unverifiable language-model claims.
+
+\textit{Critic (LLM).} With a fresh context it reads the trajectory and $r(\theta)$ plots, the ion-fate tables and the planner's claims, and returns accept, dispute or reject with a critique. Without it, failures that the checker does not test pass silently (Section~\ref{sec:broke}).
+
+\textit{Run log and human.} The run log is the shared memory across rounds and restarts. The author sets the specification and goal, approves every new model variant and answers escalations; a supervisor script restarts unattended 500-solve runs and escalates only major decisions.
+
+\textit{Changes since Lab Report 3.} The ghost-ion check; an option to put every plate on its own supply (10 channels); a cold-start mode that hides the baseline from the agents; the unattended supervisor; and a stricter specification ($\eta \ge 0.85$, no screen mesh).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\columnwidth]{figs/run5b_trajectories.png}
+\caption{Test 1, run 5b best designs. B0 keeps the grounded tube E5--E9 and squeezes the beam through its bores; the agent removed the tube and grounded E1, so the image spreads over the MCP.}
+\label{fig:test1}
+\end{figure}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=0.8\textwidth]{figs/run7_trajectories.png}
+\caption{Test 2 best designs: ion paths over the plates (dark green: powered; gray: grounded; black bar: MCP active area). The agent in run 7A removed seven plates and both deflector pairs; run 7B kept all nine.}
+\label{fig:traj}
+\end{figure*}
+
+% ======================================================================
+\section{Evaluation}
+
+\subsection{Ground truth and success criterion}
+Success is decided by the checker on COMSOL output, never by a language model. Our Lab Report 3 fidelity check found that the 2D model agrees with 3D on transmission and on the mean mapping ($r(\theta)$ within 0.6~mm) but underestimates \dth{} by 4--6.5$\times$, so we compare arms in 2D only and treat absolute values as optimistic. The baseline B0 is the same optimizer, model, checker and specification on a fixed, hand-made layout, with no agents. The agent succeeds if its best feasible \dth{} beats B0's best after 500 COMSOL solves each.
+
+\begin{table}[t]
+\caption{Equal-budget results (500 solves per arm, 2D, $\eta \ge 0.85$)}
+\label{tab:results}
+\centering
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+Test & Run & B0 best & Agent best & Gain & Passes B0 & LLM cost \\
+ & & \dth{} ($\eta$) & \dth{} ($\eta$) & & at solve & (calls) \\
+\midrule
+1, cfg 1 & 5b & 14.54\dg{} (0.92) & 0.259\dg{} (0.87) & 56$\times$ & 15 & \$3.91 (24) \\
+1, cfg 3 & 5a & 0.457\dg{} (0.87) & 0.151\dg{} (0.87) & 3.0$\times$ & 55 & \$4.21 (26) \\
+2, cfg 3 & 7A & 0.291\dg{} (0.87) & 0.132\dg{} (0.90) & 2.2$\times$ & 93 & \$4.74 (31) \\
+2, cfg 3 & 7B & 0.291\dg{} (0.87) & 0.276\dg{} (0.87) & 1.05$\times$ & 445 & \$3.92 (26) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Test 1: restructuring the as-built stack}
+Both arms start from the as-built Einzel wiring (tip, E1, E3 and E2+E4 on four supplies, E5--E9 grounded), in the short chamber (cfg~1, MCP about 14~cm from the tip, run 5b) and in the joined chambers (cfg~3, run 5a); the agent saw B0's results. In cfg~1, B0 has to squeeze the beam through the grounded 5~mm bores, so its image is under 1~mm wide and its best is 14.5\dg{}. The planner removed E5--E9 in round 1 (0.94\dg{}) and grounded E1 in round 5, reaching 0.259\dg{}, 56$\times$ finer (Fig.~\ref{fig:test1}); it passed B0's final best by solve 15 (Table~\ref{tab:results}). In cfg~3 the agent reached 0.151\dg{} against 0.457\dg{} (3.0$\times$) by solve 55.
+
+\subsection{Test 2: a stronger baseline and a cold start}
+Test 2 gives B0 every plate on its own supply, so the optimizer can effectively ground any plate, and hides B0 from the agents. The best design of run 7A keeps only the tip, E1 and a moved E2 (Fig.~\ref{fig:traj}): a short lens near the source sets a gently diverging beam that fills the MCP after a long drift. Run 7A passed B0 at solve 93 (1.1~h) and finished at 0.132\dg{} against 0.291\dg{} (2.2$\times$, Fig.~\ref{fig:bsf}). The lead grows when more collection is required: at $\eta \ge 0.98$, B0 reaches 9.95\dg{} and run 7A 0.545\dg{}, and in run 5b B0 has no feasible design at all while the agent reaches 0.611\dg{}. A repeat with identical inputs (run 7B) kept all nine plates, grounded five, and only just beat B0 (0.276\dg{}, at solve 445).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\columnwidth]{figs/run7_best_so_far.png}
+\caption{Test 2: best feasible \dth{} so far against COMSOL simulations run. Dots are single simulations; dashed blue line: B0's final best.}
+\label{fig:bsf}
+\end{figure}
+
+
+\subsection{Where it broke and which checks we added}
+\label{sec:broke}
+In run 4 (cfg~1, $\eta \ge 0.6$), the checker passed 0.112\dg{} at $\eta = 0.71$, because it tested monotonicity only over the contiguous landed range 0--20\dg{}. The critic noticed in the $r(\theta)$ plot and landing histogram that 28--34\dg{} ions slipped between plates and landed inside the image (Fig.~\ref{fig:ghost}), carrying about 0.16 of $\eta$; without them $\eta \approx 0.55$ and the design is infeasible. The checker now counts only the main image in $\eta$ and caps ghost weight at 1\%; rechecking made run 2's best (0.088\dg{}) infeasible, and all runs in Table~\ref{tab:results} used the fixed checker. Earlier, in Lab Report 3, the critic rejected a 0.60\dg{} result that the checker had passed; the cause was a resume that fell back to the mock backend, which we then fixed. Most critic disputes (10 of 15 rounds in run 7A, 9 of 12 in run 5b) flag unmet planner claims rather than errors.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\columnwidth]{figs/ghost_r_theta.png}
+\caption{Ghost ions in run 4: ions at 28--34\dg{}, outside the range the checker evaluated, land inside the 0--16~mm image and make $r(\theta)$ many-to-one.}
+\label{fig:ghost}
+\end{figure}
+
+\textit{Human in the loop.} The author must set the specification and the direction of each run (for example, ``test whether a wider mesh helps''), approve every new model variant, make structural 3D geometry changes in the COMSOL interface, and judge whether a best design is buildable.
+
+% ======================================================================
+\section{Impact and Limitations}
+
+\textit{Impact.} The loop turned structural questions that would take days of manual model edits into unattended five-hour runs, and its answers are direct hardware guidance: in the short chamber, remove the grounded accelerator plates; in the joined chambers, a two-plate lens near the tip beats the full stack. Within reasonable limits, the planner also showed real promise at physical reasoning, combining the critic's report with its qualitative knowledge of ion optics to choose hardware changes and what to test next. In run 7A, round 2, it read the critic's description of round 1 (ions beyond a few degrees hit the E1 bore after a 26~mm drift; a crossover at E5 sent the rest into E6--E9), estimated that $\eta = 0.85$ needs a 10--12\dg{} launch cone, and removed E4--E9 while moving E1 closer to the tip; $\eta$ rose from 0.08 to a feasible design. In round 12 it noticed that refinements had stalled near 0.16\dg{} and that adding a rear plate had hurt every time, and proposed the simpler tip--E1--E2 lens that became its best design. In run 5b it reasoned that the grounded tube only limited where the MCP could sit and removed it as a cheap probe with a stated fallback. Each step was a hypothesis with testable claims, much like a physicist's next experiment.
+
+\textit{Limitations.} The loop is stochastic: runs 7A and 7B had identical inputs and reached 0.132\dg{} and 0.276\dg{}, because early structural choices decide which part of the space the rest of the budget explores. With one run per arm, the gains in Table~\ref{tab:results} are not yet statistics. All results are 2D, where \dth{} is 4--6.5$\times$ optimistic, and they rest on an assumed emission model (20\dg{} half width at the meniscus). The critic has not been tested on planted failures, and the editor only edits the 2D model; 3D geometry changes still need the author.
+
+\textit{Cost.} Each agent run used 24--31 Opus 5.5 calls for \$3.9--4.7 and about 0.3~h of call time, against about 4.6~h of COMSOL solver time per 500-solve arm on a lab workstation.
+
+\textit{Next steps.} Validate the best designs in 3D, and run several seeds per arm to measure the spread.
+
+% ======================================================================
+\section{Conclusion}
+Imaging the angular distribution of a nanopore ion beam needs a lens stack whose best structure is not known in advance. Our loop lets language-model agents choose that structure while a Bayesian optimizer tunes it and a deterministic checker scores COMSOL simulations. At an equal budget of 500 simulations, it found designs with 2.2--56$\times$ finer angular resolution than the optimizer alone, though a repeat run only matched the baseline, so its results still vary from run to run.
+
+\section*{Acknowledgment}
+The author thanks Prof.\ Chiara Daraio and the AM/ME/CE 295 TAs Alice Xiong and Lauren Yoon; Dvin Adalian, Prof.\ Michael Roukes and the Roukes Group; the Stein group at Brown University; and the Will Davis Trust and the Caltech Student-Faculty Programs Office.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\section*{AI Usage Disclosure}
+Code for the simulation tools, checker, optimizer, agent loop and figures was written with Claude Code (Anthropic, Claude Opus 5.5) under the author's direction; the same model runs as the planner, critic and editor agents. This report was drafted by Claude Code from the author's lab reports, slides, repository and run logs, then reviewed and edited by the author. All physical values, design decisions and approvals came from the author.
+
+\end{document}
