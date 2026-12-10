@@ -70,7 +70,7 @@ You have many rounds: probe new structures with small studies and refine the pro
 
 ![fig_mesh_open_diameter](fig_mesh_open_diameter.png)
 
-Reference: best B0 baseline under the current spec, 14.540° (c1_asbuilt_einzel_nomesh, job `2b559c41d11a41909cbefca4e19fd317`), [summary plot](../../../2b559c41d11a41909cbefca4e19fd317/plots/summary.png).
+Reference: best B0 baseline under the current spec, 14.540° (c1_asbuilt_einzel_nomesh, job `2b559c41d11a41909cbefca4e19fd317`), [summary plot](../../../studies/b0-c1_asbuilt_einzel_nomesh-2d-run5b/jobs/2b559c41d11a41909cbefca4e19fd317/plots/summary.png).
 
 ## Round 1
 
@@ -163,7 +163,7 @@ Settings of each study's best run, value [usable range] (V, mm):
 
 **Study `run-5b-c1-nomesh-eta85-r01`:** 40 solves on backend comsol; best job `548a3a93d3e44ff5995ef790f8ab398d`: score 0.937°, eta 0.962, feasible.
 
-![round 1 best](../../../548a3a93d3e44ff5995ef790f8ab398d/plots/summary.png)
+![round 1 best](../jobs/548a3a93d3e44ff5995ef790f8ab398d/plots/summary.png)
 
 Plots the critic could open: `results/548a3a93d3e44ff5995ef790f8ab398d/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -233,7 +233,7 @@ Plots the critic could open: `results/548a3a93d3e44ff5995ef790f8ab398d/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r02`:** 40 solves on backend comsol; best job `efec8b2a87134f3aa93ee0d9b630814b`: score 0.436°, eta 0.924, feasible.
 
-![round 2 best](../../../efec8b2a87134f3aa93ee0d9b630814b/plots/summary.png)
+![round 2 best](../jobs/efec8b2a87134f3aa93ee0d9b630814b/plots/summary.png)
 
 Plots the critic could open: `results/efec8b2a87134f3aa93ee0d9b630814b/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -311,7 +311,7 @@ Plots the critic could open: `results/efec8b2a87134f3aa93ee0d9b630814b/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r03`:** 50 solves on backend comsol; best job `32948921a7f941dbae2cd923aa2d95ee`: score 0.304°, eta 0.867, feasible.
 
-![round 3 best](../../../32948921a7f941dbae2cd923aa2d95ee/plots/summary.png)
+![round 3 best](../jobs/32948921a7f941dbae2cd923aa2d95ee/plots/summary.png)
 
 Plots the critic could open: `results/32948921a7f941dbae2cd923aa2d95ee/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -385,7 +385,7 @@ Plots the critic could open: `results/32948921a7f941dbae2cd923aa2d95ee/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r04`:** 45 solves on backend comsol; best job `944daa65aec94a108aa29db9db835601`: score 1.490°, eta 0.924, feasible.
 
-![round 4 best](../../../944daa65aec94a108aa29db9db835601/plots/summary.png)
+![round 4 best](../jobs/944daa65aec94a108aa29db9db835601/plots/summary.png)
 
 Plots the critic could open: `results/944daa65aec94a108aa29db9db835601/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -453,7 +453,7 @@ Plots the critic could open: `results/944daa65aec94a108aa29db9db835601/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r05`:** 40 solves on backend comsol; best job `bdffd6d340d344c9bca0bea8b81f13c7`: score 0.259°, eta 0.867, feasible.
 
-![round 5 best](../../../bdffd6d340d344c9bca0bea8b81f13c7/plots/summary.png)
+![round 5 best](../jobs/bdffd6d340d344c9bca0bea8b81f13c7/plots/summary.png)
 
 Plots the critic could open: `results/bdffd6d340d344c9bca0bea8b81f13c7/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -515,7 +515,7 @@ Plots the critic could open: `results/bdffd6d340d344c9bca0bea8b81f13c7/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r06`:** 50 solves on backend comsol; best job `5546755449e049bca3d6b9c8dbabf707`: score 0.273°, eta 0.867, feasible.
 
-![round 6 best](../../../5546755449e049bca3d6b9c8dbabf707/plots/summary.png)
+![round 6 best](../jobs/5546755449e049bca3d6b9c8dbabf707/plots/summary.png)
 
 Plots the critic could open: `results/5546755449e049bca3d6b9c8dbabf707/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -583,7 +583,7 @@ Plots the critic could open: `results/5546755449e049bca3d6b9c8dbabf707/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r07`:** 40 solves on backend comsol; best job `6440cc2814b44197af0498c62134447d`: score 0.298°, eta 0.867, feasible.
 
-![round 7 best](../../../6440cc2814b44197af0498c62134447d/plots/summary.png)
+![round 7 best](../jobs/6440cc2814b44197af0498c62134447d/plots/summary.png)
 
 Plots the critic could open: `results/6440cc2814b44197af0498c62134447d/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -641,7 +641,7 @@ Plots the critic could open: `results/6440cc2814b44197af0498c62134447d/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r08`:** 35 solves on backend comsol; best job `26873a51ed4f4439bf97588e46cd6428`: score 0.439°, eta 0.898, feasible.
 
-![round 8 best](../../../26873a51ed4f4439bf97588e46cd6428/plots/summary.png)
+![round 8 best](../jobs/26873a51ed4f4439bf97588e46cd6428/plots/summary.png)
 
 Plots the critic could open: `results/26873a51ed4f4439bf97588e46cd6428/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -701,7 +701,7 @@ Plots the critic could open: `results/26873a51ed4f4439bf97588e46cd6428/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r09`:** 45 solves on backend comsol; best job `082cce116d5448b991155f513e8dcfb7`: score 0.291°, eta 0.867, feasible.
 
-![round 9 best](../../../082cce116d5448b991155f513e8dcfb7/plots/summary.png)
+![round 9 best](../jobs/082cce116d5448b991155f513e8dcfb7/plots/summary.png)
 
 Plots the critic could open: `results/082cce116d5448b991155f513e8dcfb7/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -778,7 +778,7 @@ Plots the critic could open: `results/082cce116d5448b991155f513e8dcfb7/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r10`:** 30 solves on backend comsol; best job `ef02164d9a9743e6866ec8acf04c983d`: score 1.200°, eta 0.867, feasible.
 
-![round 10 best](../../../ef02164d9a9743e6866ec8acf04c983d/plots/summary.png)
+![round 10 best](../jobs/ef02164d9a9743e6866ec8acf04c983d/plots/summary.png)
 
 Plots the critic could open: `results/ef02164d9a9743e6866ec8acf04c983d/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -857,7 +857,7 @@ Plots the critic could open: `results/ef02164d9a9743e6866ec8acf04c983d/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r11`:** 45 solves on backend comsol; best job `0ba205bea2cb4b9bb06871513423dcd0`: score 0.625°, eta 0.924, feasible.
 
-![round 11 best](../../../0ba205bea2cb4b9bb06871513423dcd0/plots/summary.png)
+![round 11 best](../jobs/0ba205bea2cb4b9bb06871513423dcd0/plots/summary.png)
 
 Plots the critic could open: `results/0ba205bea2cb4b9bb06871513423dcd0/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
@@ -920,7 +920,7 @@ Plots the critic could open: `results/0ba205bea2cb4b9bb06871513423dcd0/plots/` (
 
 **Study `run-5b-c1-nomesh-eta85-r12`:** 40 solves on backend comsol; best job `3c8970c422e24ddfba295243145f70a9`: score 0.130°, eta 0.262, not feasible.
 
-![round 12 best](../../../3c8970c422e24ddfba295243145f70a9/plots/summary.png)
+![round 12 best](../jobs/3c8970c422e24ddfba295243145f70a9/plots/summary.png)
 
 Plots the critic could open: `results/3c8970c422e24ddfba295243145f70a9/plots/` (trajectories, field map, r(θ), dθ(θ), fates, axis potential, landing, summary).
 
